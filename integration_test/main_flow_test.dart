@@ -1,0 +1,150 @@
+import 'package:adrianobank/app/app.dart';
+import 'package:adrianobank/app/dependencies.dart';
+import 'package:adrianobank/core/config/env.dart';
+import 'package:adrianobank/core/database/app_database.dart';
+import 'package:adrianobank/core/network/connectivity.dart';
+import 'package:adrianobank/core/network/mock_scenario.dart';
+import 'package:adrianobank/core/time/clock.dart';
+import 'package:adrianobank/features/preferences/data/shared_preferences_repository.dart';
+import 'package:adrianobank/features/transactions/presentation/transaction_tile.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _Clock implements Clock {
+  @override
+  DateTime nowUtc() => DateTime.utc(2026, 11, 30, 15);
+}
+
+class _Online implements ConnectivityMonitor {
+  @override
+  Future<bool> isOnline() async => true;
+
+  @override
+  Stream<bool> watch() => const Stream.empty();
+}
+
+/// App completo, com banco em memória e API simulada. Não usa rede.
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<MockController> start(WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await initializeDateFormatting('pt_BR');
+    final database = AppDatabase(NativeDatabase.memory());
+    final dependencies = buildDependencies(
+      env: const Env(environment: AppEnvironment.dev, apiKey: ''),
+      database: database,
+      preferences: SharedPreferencesRepository(
+        await SharedPreferences.getInstance(),
+      ),
+      connectivity: _Online(),
+      clock: _Clock(),
+    );
+    await tester.pumpWidget(AdrianoBankApp(dependencies: dependencies));
+    addTearDown(() async {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      await database.close();
+    });
+    return dependencies<MockController>();
+  }
+
+  Future<void> waitFor(WidgetTester tester, Finder finder) async {
+    for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(finder, findsWidgets);
+  }
+
+  String textOf(WidgetTester tester, Finder finder) =>
+      tester.widget<Text>(finder.first).data!;
+
+  testWidgets('dashboard → extrato → filtro → detalhe → copiar → voltar', (
+    tester,
+  ) async {
+    await start(tester);
+    final balance = find.descendant(
+      of: find.byKey(const Key('balance')),
+      matching: find.byType(Text),
+    );
+    await waitFor(tester, balance);
+    final shown = textOf(tester, balance);
+    expect(shown, startsWith('R\$ '));
+
+    await tester.tap(find.byTooltip('Ocultar valores'));
+    await tester.pumpAndSettle();
+    expect(textOf(tester, balance), '••••••');
+    await tester.tap(find.byTooltip('Exibir valores'));
+    await tester.pumpAndSettle();
+    expect(textOf(tester, balance), shown);
+
+    await tester.tap(find.byIcon(Icons.receipt_long_outlined));
+    await waitFor(tester, find.byKey(const Key('filters')));
+    await waitFor(tester, find.byType(TransactionTile));
+
+    await tester.tap(find.byKey(const Key('filters')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilterChip, 'Saída'));
+    await tester.pump();
+    await tester.ensureVisible(find.text('Aplicar filtros'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aplicar filtros'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.enterText(find.byKey(const Key('search')), 'mercado');
+    await waitFor(tester, find.textContaining('"mercado"'));
+    await waitFor(tester, find.byType(TransactionTile));
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump(const Duration(milliseconds: 500));
+
+    final scrollable = find.descendant(
+      of: find.byKey(const PageStorageKey('statement')),
+      matching: find.byType(Scrollable),
+    );
+    double offset() =>
+        tester.state<ScrollableState>(scrollable.first).position.pixels;
+    await tester.drag(scrollable.first, const Offset(0, -600));
+    await tester.pump(const Duration(seconds: 1));
+    final before = offset();
+    expect(before, greaterThan(0));
+
+    final tile = find.byType(TransactionTile).hitTestable().first;
+    final item = tester.widget<TransactionTile>(tile).transaction;
+    expect(item.description, contains('Mercado'));
+    await tester.tap(tile);
+    await waitFor(tester, find.byKey(const Key('copy')));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text(item.id), findsOneWidget);
+
+    await tester.ensureVisible(find.byKey(const Key('copy')));
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const Key('copy')));
+    await waitFor(tester, find.text('Identificador copiado'));
+    final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
+    expect(clipboard?.text, item.id);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(offset(), before);
+    expect(find.textContaining('"mercado"'), findsOneWidget);
+  });
+
+  testWidgets('queda do serviço mantém os dados e avisa', (tester) async {
+    final mock = await start(tester);
+    final balance = find.byKey(const Key('balance'));
+    await waitFor(tester, balance);
+    mock.scenario = MockScenario.malformed;
+    await tester.fling(
+      find.byKey(const PageStorageKey('dashboard')),
+      const Offset(0, 500),
+      1500,
+    );
+    await waitFor(tester, find.textContaining('desatualizados'));
+    expect(balance, findsOneWidget);
+  });
+}
