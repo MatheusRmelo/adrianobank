@@ -10,6 +10,14 @@ import '../core/network/mock_scenario.dart';
 import '../core/time/clock.dart';
 import '../core/time/local_zone.dart';
 import '../core/time/period.dart';
+import '../core/share/image_sharer.dart';
+import '../core/storage/secure_store.dart';
+import '../features/budgets/data/secure_budget_repository.dart';
+import '../features/budgets/domain/budget_repository.dart';
+import '../features/budgets/domain/get_budgets.dart';
+import '../features/budgets/presentation/budget_cubit.dart';
+import '../features/preferences/data/local_authenticator.dart';
+import '../features/preferences/domain/authenticator.dart';
 import '../features/dashboard/domain/get_dashboard.dart';
 import '../features/dashboard/presentation/dashboard_bloc.dart';
 import '../features/market/data/market_local_datasource.dart';
@@ -36,6 +44,9 @@ GetIt buildDependencies({
   required Env env,
   required AppDatabase database,
   required PreferencesRepository preferences,
+  Authenticator? authenticator,
+  SecureStore secureStore = const DeviceSecureStore(),
+  ImageSharer sharer = const SystemImageSharer(),
   ConnectivityMonitor? connectivity,
   Clock clock = const SystemClock(),
   LocalZone zone = const DeviceZone(),
@@ -78,7 +89,23 @@ GetIt buildDependencies({
         clock,
       ),
     )
-    ..registerFactory(() => PreferencesCubit(preferences))
+    ..registerSingleton<ImageSharer>(sharer)
+    ..registerSingleton<BudgetRepository>(SecureBudgetRepository(secureStore))
+    ..registerFactory(
+      () =>
+          PreferencesCubit(preferences, authenticator ?? LocalAuthenticator()),
+    )
+    ..registerFactory(
+      () => BudgetCubit(
+        GetBudgets(
+          di<BudgetRepository>(),
+          di<TransactionRepository>(),
+          periods,
+        ),
+        di<BudgetRepository>(),
+        di<TransactionRepository>(),
+      ),
+    )
     ..registerFactory(
       () => SyncCubit(di<TransactionRepository>(), monitor, clock),
     )
@@ -96,6 +123,9 @@ GetIt buildDependencies({
     ..registerFactory(() => MarketCubit(di<MarketRepository>()))
     ..registerFactoryParam<TransactionDetailCubit, String, void>(
       (id, _) => TransactionDetailCubit(di<TransactionRepository>(), id),
+    )
+    ..registerFactoryParam<AssetPositionCubit, CryptoAsset, void>(
+      (asset, _) => AssetPositionCubit(di<MarketRepository>(), asset),
     )
     ..registerFactoryParam<AssetHistoryCubit, CryptoAsset, void>(
       (asset, _) => AssetHistoryCubit(di<MarketRepository>(), asset),

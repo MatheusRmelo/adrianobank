@@ -1,6 +1,12 @@
 import 'package:adrianobank/app/app.dart';
 import 'package:adrianobank/core/error/failure.dart';
 import 'package:adrianobank/core/money/money.dart';
+import 'package:adrianobank/features/budgets/domain/budget.dart';
+import 'package:adrianobank/features/budgets/presentation/budget_cubit.dart';
+import 'package:adrianobank/features/budgets/presentation/budgets_page.dart';
+import 'package:adrianobank/features/market/domain/asset_position.dart';
+import 'package:adrianobank/features/market/presentation/asset_position_card.dart';
+import 'package:adrianobank/features/preferences/domain/authenticator.dart';
 import 'package:adrianobank/core/network/mock_scenario.dart';
 import 'package:adrianobank/core/time/calendar_date.dart';
 import 'package:adrianobank/core/widgets/state_views.dart';
@@ -26,12 +32,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../helpers/fakes.dart';
+import '../helpers/mocks.dart';
 import 'pump.dart';
 
 class _Detail extends MockCubit<TransactionDetailState>
     implements TransactionDetailCubit {}
 
 class _Market extends MockCubit<MarketState> implements MarketCubit {}
+
+class _Position extends MockCubit<AssetPositionState>
+    implements AssetPositionCubit {}
+
+class _Budgets extends MockCubit<BudgetState> implements BudgetCubit {}
 
 class _History extends MockCubit<AssetHistoryState>
     implements AssetHistoryCubit {}
@@ -40,11 +52,18 @@ void main() {
   group('detalhes', () {
     late _Detail cubit;
     Transaction? similar;
+    late FakeSharer sharer;
+    late FakeAuthenticator auth;
+    setUp(() {
+      sharer = FakeSharer();
+      auth = FakeAuthenticator();
+    });
 
     Future<void> pump(
       WidgetTester tester,
       TransactionDetailState state, {
       double textScale = 1,
+      Preferences preferences = const Preferences(),
     }) {
       cubit = _Detail();
       when(() => cubit.state).thenReturn(state);
@@ -52,8 +71,11 @@ void main() {
         tester,
         TransactionDetailPage(
           formatters: formatters,
+          sharer: sharer,
           onOpenSimilar: (item) => similar = item,
         ),
+        preferences: preferences,
+        authenticator: auth,
         blocs: [BlocProvider<TransactionDetailCubit>.value(value: cubit)],
         textScale: textScale,
       );
@@ -130,18 +152,62 @@ void main() {
       expect(find.text('Identificador copiado'), findsOneWidget);
       expect(find.text('O valor saiu do seu saldo.'), findsOneWidget);
 
-      await tester.ensureVisible(find.text('Copiar comprovante'));
-      await tester.tap(find.text('Copiar comprovante'));
-      await tester.pump();
-      expect(copied, contains('- R\$ 330,00'));
-      expect(copied, contains('Identificador: tx-9'));
-
       await tester.ensureVisible(find.text('Ver transações parecidas'));
       await tester.tap(find.text('Ver transações parecidas'));
       expect(similar?.id, 'tx-9');
       // Deixa os avisos terminarem.
       await tester.pumpAndSettle(const Duration(seconds: 3));
-      expect(find.text('Comprovante copiado'), findsNothing);
+      expect(find.text('Identificador copiado'), findsNothing);
+    });
+
+    Future<void> share(WidgetTester tester) async {
+      await tester.ensureVisible(find.text('Compartilhar comprovante'));
+      await tester.pump();
+      // A captura da imagem é assíncrona de verdade.
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Compartilhar comprovante'));
+        for (var i = 0; i < 20; i++) {
+          await tester.pump(const Duration(milliseconds: 16));
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+      });
+      await tester.pump();
+    }
+
+    testWidgets('compartilha o comprovante como PNG', (tester) async {
+      usePhone(tester);
+      await pump(tester, DetailReady(tx()));
+      await share(tester);
+      expect(sharer.fileName, 'comprovante-tx-1.png');
+      expect(sharer.bytes!.take(4), [0x89, 0x50, 0x4E, 0x47]);
+    });
+
+    testWidgets('avisa quando não consegue compartilhar', (tester) async {
+      usePhone(tester);
+      sharer.succeeds = false;
+      await pump(tester, DetailReady(tx()));
+      await share(tester);
+      expect(find.text('Não foi possível compartilhar'), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+    });
+
+    testWidgets('com bloqueio, não compartilha sem autenticar', (tester) async {
+      usePhone(tester);
+      auth.result = AuthResult.denied;
+      await pump(
+        tester,
+        DetailReady(tx()),
+        preferences: const Preferences(biometricLock: true),
+      );
+      expect(find.textContaining('R\$'), findsNothing);
+      await share(tester);
+      expect(sharer.bytes, isNull);
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+
+      auth.result = AuthResult.success;
+      await share(tester);
+      expect(sharer.bytes, isNotNull);
+      expect(find.textContaining('R\$'), findsOneWidget);
     });
 
     testWidgets('fonte a 200%', (tester) async {
@@ -250,8 +316,13 @@ void main() {
 
     Future<_History> pumpHistory(
       WidgetTester tester,
-      AssetHistoryState state,
-    ) async {
+      AssetHistoryState state, {
+      AssetPositionState positionState = const AssetPositionState(),
+      Preferences preferences = const Preferences(),
+      double textScale = 1,
+    }) async {
+      final position = _Position();
+      when(() => position.state).thenReturn(positionState);
       final history = _History();
       when(() => history.state).thenReturn(state);
       when(history.load).thenAnswer((_) async {});
@@ -261,7 +332,12 @@ void main() {
           asset: CryptoAsset.bitcoin,
           formatters: formatters,
         ),
-        blocs: [BlocProvider<AssetHistoryCubit>.value(value: history)],
+        preferences: preferences,
+        textScale: textScale,
+        blocs: [
+          BlocProvider<AssetHistoryCubit>.value(value: history),
+          BlocProvider<AssetPositionCubit>.value(value: position),
+        ],
       );
       return history;
     }
@@ -304,9 +380,239 @@ void main() {
     });
   });
 
+  group('posição no ativo', () {
+    final ledger = AssetLedger(
+      quantity: Decimal.parse('2'),
+      trades: [
+        Trade(
+          isBuy: true,
+          quantity: Decimal.parse('2'),
+          amount: const Money(10000),
+          at: DateTime.utc(2026),
+        ),
+      ],
+    );
+    final quote = Quote(
+      asset: CryptoAsset.bitcoin,
+      price: Decimal.fromInt(75),
+      updatedAt: DateTime.utc(2026),
+    );
+
+    Future<void> pump(
+      WidgetTester tester,
+      AssetPositionState state, {
+      Preferences preferences = const Preferences(),
+      double textScale = 1,
+    }) {
+      final cubit = _Position();
+      when(() => cubit.state).thenReturn(state);
+      return pumpPage(
+        tester,
+        const Scaffold(
+          body: SingleChildScrollView(
+            child: AssetPositionCard(
+              asset: CryptoAsset.bitcoin,
+              formatters: formatters,
+            ),
+          ),
+        ),
+        preferences: preferences,
+        textScale: textScale,
+        blocs: [BlocProvider<AssetPositionCubit>.value(value: cubit)],
+      );
+    }
+
+    testWidgets('completa', (tester) async {
+      await pump(tester, AssetPositionState(ledger: ledger, quote: quote));
+      for (final text in [
+        '2 BTC',
+        'R\$ 50,00',
+        'R\$ 100,00',
+        'R\$ 150,00',
+        '+R\$ 50,00 (+50,00%)',
+      ]) {
+        expect(find.text(text), findsOneWidget, reason: text);
+      }
+    });
+
+    testWidgets('sem cotação mostra o custo e não inventa valor', (
+      tester,
+    ) async {
+      await pump(tester, AssetPositionState(ledger: ledger));
+      expect(find.text('R\$ 100,00'), findsOneWidget);
+      expect(find.text('Indisponível'), findsNWidgets(2));
+    });
+
+    testWidgets('custo desconhecido é explicado', (tester) async {
+      await pump(
+        tester,
+        AssetPositionState(
+          ledger: AssetLedger(quantity: Decimal.one, trades: const []),
+          quote: quote,
+        ),
+      );
+      expect(find.textContaining('não explicam'), findsOneWidget);
+      expect(find.text('Indisponível'), findsNWidgets(3));
+    });
+
+    testWidgets('sem posição não aparece', (tester) async {
+      await pump(
+        tester,
+        AssetPositionState(
+          ledger: AssetLedger(quantity: Decimal.zero, trades: const []),
+        ),
+      );
+      expect(find.text('Sua posição'), findsNothing);
+    });
+
+    testWidgets('oculta e fonte a 200%', (tester) async {
+      usePhone(tester);
+      await pump(
+        tester,
+        AssetPositionState(ledger: ledger, quote: quote),
+        preferences: const Preferences(hideBalance: true),
+        textScale: 2,
+      );
+      expect(find.textContaining('R\$'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('limites do mês', () {
+    late _Budgets cubit;
+
+    const status = BudgetStatus(
+      category: TransactionCategory.food,
+      limit: Money(10000),
+      spent: Money(8500),
+    );
+
+    Future<void> pump(
+      WidgetTester tester,
+      BudgetState state, {
+      void Function(TransactionCategory)? onOpen,
+      Preferences preferences = const Preferences(),
+      double textScale = 1,
+    }) {
+      cubit = _Budgets();
+      when(() => cubit.state).thenReturn(state);
+      when(cubit.refresh).thenAnswer((_) async {});
+      when(() => cubit.setLimit(any(), any())).thenAnswer((_) async => null);
+      return pumpPage(
+        tester,
+        BudgetsPage(formatters: formatters, onOpenSpending: onOpen ?? (_) {}),
+        blocs: [BlocProvider<BudgetCubit>.value(value: cubit)],
+        preferences: preferences,
+        textScale: textScale,
+      );
+    }
+
+    setUpAll(() {
+      registerFallbackValue(TransactionCategory.food);
+      registerFallbackValue(Money.zero);
+    });
+
+    testWidgets('carregando e erro', (tester) async {
+      await pump(tester, const BudgetState());
+      expect(find.bySemanticsLabel('Carregando'), findsOneWidget);
+      await pump(tester, const BudgetState(failure: CacheFailure()));
+      await tester.tap(find.text('Tentar novamente'));
+      verify(cubit.refresh).called(1);
+    });
+
+    testWidgets('cria um limite, validando a entrada', (tester) async {
+      usePhone(tester);
+      await pump(tester, const BudgetState(items: []));
+      await tester.ensureVisible(find.text('Lazer'));
+      await tester.tap(find.text('Lazer'));
+      await tester.pumpAndSettle();
+      expect(find.text('Remover limite'), findsNothing);
+
+      await tester.tap(find.text('Salvar limite'));
+      await tester.pump();
+      expect(find.text('Informe um valor maior que zero'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('limit')), '99999999999');
+      await tester.tap(find.text('Salvar limite'));
+      await tester.pump();
+      expect(find.textContaining('O máximo é'), findsOneWidget);
+
+      await tester.enterText(find.byKey(const Key('limit')), '15050');
+      expect(find.text('R\$ 150,50'), findsOneWidget);
+      await tester.tap(find.text('Salvar limite'));
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+      verify(
+        () => cubit.setLimit(TransactionCategory.leisure, const Money(15050)),
+      ).called(1);
+    });
+
+    testWidgets('mostra o uso, abre os gastos e remove', (tester) async {
+      TransactionCategory? opened;
+      await pump(
+        tester,
+        const BudgetState(items: [status]),
+        onOpen: (category) => opened = category,
+      );
+      expect(find.text('R\$ 85,00 de R\$ 100,00'), findsOneWidget);
+      expect(find.text('85% usado, restam R\$ 15,00'), findsOneWidget);
+      await tester.tap(find.text('Ver gastos'));
+      expect(opened, TransactionCategory.food);
+      await tester.tap(find.text('Alterar'));
+      await tester.pumpAndSettle();
+      expect(find.text('R\$ 100,00'), findsOneWidget);
+      await tester.tap(find.text('Remover limite'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Limite removido'), findsOneWidget);
+      verify(() => cubit.setLimit(TransactionCategory.food, null)).called(1);
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+    });
+
+    testWidgets('falha ao salvar é informada', (tester) async {
+      await pump(tester, const BudgetState(items: [status]));
+      when(() => cubit.setLimit(any(), any()))
+          .thenAnswer((_) async => const CacheFailure());
+      await tester.tap(find.text('Alterar'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Salvar limite'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text(failureMessage(const CacheFailure())), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+    });
+
+    testWidgets('oculto não revela valores, nem ao alterar', (tester) async {
+      await pump(
+        tester,
+        const BudgetState(items: [status]),
+        preferences: const Preferences(hideBalance: true),
+      );
+      expect(find.textContaining('R\$'), findsNothing);
+      await tester.tap(find.text('Alterar'));
+      await tester.pumpAndSettle();
+      expect(find.text('R\$ 0,00'), findsOneWidget);
+    });
+
+    testWidgets('acessibilidade e fonte a 200%', (tester) async {
+      usePhone(tester);
+      final handle = tester.ensureSemantics();
+      await pump(tester, const BudgetState(items: [status]));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      handle.dispose();
+      await pump(tester, const BudgetState(items: [status]), textScale: 2);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('perfil', () {
-    Widget page({MockController? mock}) =>
-        ProfilePage(formatters: formatters, onOpenTutorial: () {}, mock: mock);
+    Widget page({MockController? mock}) => ProfilePage(
+      formatters: formatters,
+      onOpenTutorial: () {},
+      onOpenBudgets: () {},
+      mock: mock,
+    );
 
     testWidgets('cenário simulado só aparece em dev', (tester) async {
       await pumpPage(tester, page());
@@ -328,6 +634,10 @@ void main() {
       final context = tester.element(find.byType(ProfilePage));
       final cubit = context.read<PreferencesCubit>();
       await tester.tap(find.text('Ocultar valores'));
+      await tester.tap(find.text('Pedir biometria para exibir'));
+      await tester.pump();
+      expect(cubit.state.biometricLock, isTrue);
+      await tester.scrollUntilVisible(find.text('Escuro'), 100);
       await tester.tap(find.text('Escuro'));
       await tester.pump();
       expect(cubit.state.hideBalance, isTrue);

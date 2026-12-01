@@ -6,7 +6,9 @@ import 'package:adrianobank/core/config/env.dart';
 import 'package:adrianobank/core/database/app_database.dart';
 import 'package:adrianobank/core/network/connectivity.dart';
 import 'package:adrianobank/core/network/mock_scenario.dart';
+import 'package:adrianobank/core/storage/secure_store.dart';
 import 'package:adrianobank/core/time/clock.dart';
+import 'package:adrianobank/features/preferences/domain/authenticator.dart';
 import 'package:adrianobank/core/widgets/kit.dart';
 import 'package:adrianobank/features/preferences/data/shared_preferences_repository.dart';
 import 'package:adrianobank/features/transactions/presentation/transaction_tile.dart';
@@ -21,6 +23,23 @@ import 'package:shared_preferences/shared_preferences.dart';
 class _Clock implements Clock {
   @override
   DateTime nowUtc() => DateTime.utc(2026, 11, 30, 15);
+}
+
+class _Auth implements Authenticator {
+  AuthResult result = AuthResult.success;
+
+  @override
+  Future<AuthResult> authenticate(String reason) async => result;
+}
+
+class _Store implements SecureStore {
+  final Map<String, String> _values = {};
+
+  @override
+  Future<String?> read(String key) async => _values[key];
+
+  @override
+  Future<void> write(String key, String value) async => _values[key] = value;
 }
 
 class _Network implements ConnectivityMonitor {
@@ -48,6 +67,7 @@ void main() {
     _Network? network,
     AppDatabase? existing,
     bool tutorial = false,
+    _Auth? auth,
   }) async {
     SharedPreferences.setMockInitialValues({'onboarding_done': !tutorial});
     await initializeDateFormatting('pt_BR');
@@ -59,6 +79,8 @@ void main() {
         await SharedPreferences.getInstance(),
       ),
       connectivity: network ?? _Network(),
+      authenticator: auth ?? _Auth(),
+      secureStore: _Store(),
       clock: _Clock(),
     );
     await tester.pumpWidget(
@@ -254,5 +276,58 @@ void main() {
     await waitFor(tester, find.byType(TransactionTile));
     await settle(tester);
     expect(find.textContaining('Alimentação ·'), findsWidgets);
+  });
+
+  testWidgets('limite criado no perfil vira aviso no início', (tester) async {
+    await start(tester);
+    await waitFor(tester, find.byKey(const Key('balance')));
+    await tester.tap(find.byTooltip('Perfil e ajustes'));
+    await waitFor(tester, find.text('Limites do mês'));
+    await settle(tester);
+    await tester.tap(find.text('Limites do mês'));
+    await waitFor(tester, find.text('Alimentação'));
+    await settle(tester);
+    await tester.tap(find.text('Alimentação'));
+    await waitFor(tester, find.byKey(const Key('limit')));
+    await settle(tester);
+    await tester.enterText(find.byKey(const Key('limit')), '100');
+    await tester.pump();
+    await tester.tap(find.text('Salvar limite'));
+    await waitFor(tester, find.textContaining('do limite'));
+    for (var i = 0; i < 2; i++) {
+      await settle(tester);
+      await tester.tap(find.byTooltip('Voltar').last);
+    }
+    await settle(tester);
+    final warning = find.textContaining('do limite');
+    await tester.dragUntilVisible(
+      warning,
+      find.byKey(const PageStorageKey('dashboard')),
+      const Offset(0, -150),
+    );
+    expect(warning, findsOneWidget);
+  });
+
+  testWidgets('bloqueio: exibir valores exige autenticação', (tester) async {
+    final auth = _Auth();
+    await start(tester, auth: auth);
+    await waitFor(tester, find.byKey(const Key('balance')));
+    await tester.tap(find.byTooltip('Perfil e ajustes'));
+    await waitFor(tester, find.text('Pedir biometria para exibir'));
+    await settle(tester);
+    await tester.tap(find.text('Pedir biometria para exibir'));
+    await settle(tester);
+    await tester.tap(find.text('Ocultar valores'));
+    await settle(tester);
+    auth.result = AuthResult.denied;
+    await tester.tap(find.byTooltip('Voltar'));
+    await waitFor(tester, find.byTooltip('Exibir valores'));
+    await settle(tester);
+    await tester.tap(find.byTooltip('Exibir valores'));
+    await settle(tester);
+    expect(find.byTooltip('Exibir valores'), findsOneWidget);
+    auth.result = AuthResult.success;
+    await tester.tap(find.byTooltip('Exibir valores'));
+    await waitFor(tester, find.byTooltip('Ocultar valores'));
   });
 }

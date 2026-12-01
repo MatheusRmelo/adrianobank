@@ -398,14 +398,20 @@ class PageHeader extends StatelessWidget {
 
 /// Marca: dois degraus formando um "A".
 class BrandMark extends StatelessWidget {
-  const BrandMark({this.size = 32, super.key});
+  const BrandMark({this.size = 32, this.color, super.key});
 
   final double size;
+
+  /// Cor das barras menores; o padrão serve ao fundo de destaque.
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: Size.square(size),
-    painter: _MarkPainter(context.colors.accent, context.colors.onHero),
+    painter: _MarkPainter(
+      context.colors.accent,
+      color ?? context.colors.onHero,
+    ),
   );
 }
 
@@ -534,19 +540,29 @@ Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) =>
     );
 
 /// Aviso curto no topo da tela, longe do polegar e da navegação.
-void showToast(BuildContext context, String message) {
+void showToast(
+  BuildContext context,
+  String message, {
+  IconData icon = AppIcons.done,
+}) {
   final overlay = Overlay.of(context, rootOverlay: true);
   late final OverlayEntry entry;
   entry = OverlayEntry(
-    builder: (_) => _Toast(message: message, onDone: () => entry.remove()),
+    builder: (_) =>
+        _Toast(message: message, icon: icon, onDone: () => entry.remove()),
   );
   overlay.insert(entry);
 }
 
 class _Toast extends StatefulWidget {
-  const _Toast({required this.message, required this.onDone});
+  const _Toast({
+    required this.message,
+    required this.icon,
+    required this.onDone,
+  });
 
   final String message;
+  final IconData icon;
   final VoidCallback onDone;
 
   @override
@@ -596,11 +612,7 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
               padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
-                  Icon(
-                    AppIcons.done,
-                    size: 20,
-                    color: context.colors.background,
-                  ),
+                  Icon(widget.icon, size: 20, color: context.colors.background),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(

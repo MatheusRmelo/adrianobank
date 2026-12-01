@@ -36,6 +36,7 @@ Future<void> pumpPage(
   SyncCubit? sync,
   List<BlocProvider<dynamic>> blocs = const [],
   Preferences preferences = const Preferences(),
+  FakeAuthenticator? authenticator,
   bool dark = false,
   double textScale = 1,
 }) async {
@@ -47,7 +48,10 @@ Future<void> pumpPage(
           value: sync ?? syncWith(SyncState(meta: testMeta)),
         ),
         BlocProvider(
-          create: (_) => PreferencesCubit(MemoryPreferences(preferences)),
+          create: (_) => PreferencesCubit(
+            MemoryPreferences(preferences),
+            authenticator ?? FakeAuthenticator(),
+          ),
         ),
         ...blocs,
       ],

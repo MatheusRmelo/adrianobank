@@ -1,4 +1,9 @@
 import 'package:adrianobank/core/error/failure.dart';
+import 'package:adrianobank/core/time/calendar_date.dart';
+import 'package:adrianobank/features/budgets/domain/budget.dart';
+import 'package:adrianobank/features/budgets/presentation/budget_cubit.dart';
+import 'package:adrianobank/features/preferences/domain/authenticator.dart';
+import 'package:adrianobank/features/transactions/domain/spending_comparison.dart';
 import 'package:adrianobank/core/money/money.dart';
 import 'package:adrianobank/core/time/period.dart';
 import 'package:adrianobank/features/dashboard/domain/get_dashboard.dart';
@@ -23,16 +28,23 @@ import 'pump.dart';
 class _Bloc extends MockBloc<DashboardRequested, DashboardState>
     implements DashboardBloc {}
 
+class _Budgets extends MockCubit<BudgetState> implements BudgetCubit {}
+
 void main() {
   setUpAll(() => registerFallbackValue(const DashboardRequested()));
 
-  Dashboard data({List<Transaction>? recent, LedgerMeta? meta}) {
+  Dashboard data({
+    List<Transaction>? recent,
+    LedgerMeta? meta,
+    SpendingComparison? comparison,
+  }) {
     final items = recent ?? [tx(cents: 123456)];
     return Dashboard(
       balance: const Balance(available: Money(500050), reserved: Money(1000)),
       summary: const LedgerCalculator(zone)
           .summarize(const LastDays(7).resolve(periods.today), items),
       recent: items,
+      comparison: comparison,
       meta: meta ?? testMeta,
     );
   }
@@ -46,9 +58,14 @@ void main() {
     double textScale = 1,
     void Function(Transaction)? onOpen,
     void Function(TransactionFilter)? onStatement,
+    VoidCallback? onBudgets,
+    List<BudgetStatus> budgets = const [],
+    FakeAuthenticator? authenticator,
   }) async {
     final bloc = _Bloc();
     when(() => bloc.state).thenReturn(state);
+    final budget = _Budgets();
+    when(() => budget.state).thenReturn(BudgetState(items: budgets));
     await pumpPage(
       tester,
       DashboardPage(
@@ -58,9 +75,14 @@ void main() {
         onOpenStatement: onStatement ?? (_) {},
         onOpenCrypto: () {},
         onOpenProfile: () {},
+        onOpenBudgets: onBudgets ?? () {},
       ),
       sync: syncWith(sync ?? SyncState(meta: testMeta)),
-      blocs: [BlocProvider<DashboardBloc>.value(value: bloc)],
+      authenticator: authenticator,
+      blocs: [
+        BlocProvider<DashboardBloc>.value(value: bloc),
+        BlocProvider<BudgetCubit>.value(value: budget),
+      ],
       preferences: preferences,
       dark: dark,
       textScale: textScale,
@@ -228,6 +250,139 @@ void main() {
         expect(opened, filter);
       });
     }
+  });
+
+  group('comparação', () {
+    for (final (current, previous, period, text) in const [
+      (88, 100, LastDays(7), 'Você gastou 12% menos que nos 7 dias anteriores'),
+      (
+        150,
+        100,
+        CurrentMonth(),
+        'Você gastou 50% mais que no mesmo período do mês passado',
+      ),
+      (
+        100,
+        100,
+        CustomPeriod(CalendarDate(2026, 1, 1), CalendarDate(2026, 1, 2)),
+        'Você gastou o mesmo que no período anterior',
+      ),
+      (
+        9999,
+        1,
+        LastDays(7),
+        'Você gastou mais de 999% mais que nos 7 dias anteriores',
+      ),
+    ]) {
+      testWidgets(text, (tester) async {
+        await pump(
+          tester,
+          DashboardState(
+            period: period,
+            data: data(
+              comparison: SpendingComparison(
+                current: Money(current),
+                previous: Money(previous),
+              ),
+            ),
+          ),
+        );
+        expect(find.text(text), findsOneWidget);
+      });
+    }
+
+    testWidgets('some sem base ou com valores ocultos', (tester) async {
+      await pump(tester, DashboardState(data: data()));
+      expect(find.textContaining('Você gastou'), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await pump(
+        tester,
+        DashboardState(
+          data: data(
+            comparison: const SpendingComparison(
+              current: Money(1),
+              previous: Money(2),
+            ),
+          ),
+        ),
+        preferences: const Preferences(hideBalance: true),
+      );
+      expect(find.textContaining('Você gastou'), findsNothing);
+    });
+  });
+
+  group('limites', () {
+    BudgetStatus status(int spent) => BudgetStatus(
+      category: TransactionCategory.food,
+      limit: const Money(1000),
+      spent: Money(spent),
+    );
+    for (final (budgets, text) in [
+      (<BudgetStatus>[], 'Crie limites de gasto'),
+      ([status(100)], 'Tudo dentro do planejado'),
+      ([status(850)], '85% usado, restam R\$ 1,50'),
+      ([status(1000)], 'Chegou ao limite'),
+      ([status(1250)], 'Passou R\$ 2,50 do limite'),
+    ]) {
+      testWidgets(text, (tester) async {
+        var opened = 0;
+        await pump(
+          tester,
+          DashboardState(data: data()),
+          budgets: budgets,
+          onBudgets: () => opened++,
+        );
+        await tester.scrollUntilVisible(
+          find.text(text),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(find.text(text));
+        await tester.pump();
+        await tester.tap(find.text(text));
+        expect(opened, 1);
+      });
+    }
+
+    testWidgets('com valores ocultos o aviso não revela dinheiro', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        DashboardState(data: data()),
+        budgets: [status(1250)],
+        preferences: const Preferences(hideBalance: true),
+      );
+      await tester.scrollUntilVisible(
+        find.text('Passou do limite'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.textContaining('R\$'), findsNothing);
+    });
+  });
+
+  testWidgets('bloqueio: negado avisa e mantém oculto; aceito exibe', (
+    tester,
+  ) async {
+    final auth = FakeAuthenticator()..result = AuthResult.denied;
+    await pump(
+      tester,
+      DashboardState(data: data()),
+      preferences: const Preferences(biometricLock: true),
+      authenticator: auth,
+    );
+    expect(find.textContaining('R\$'), findsNothing);
+    await tester.tap(find.byTooltip('Exibir valores'));
+    await tester.pump();
+    expect(find.text('Não foi possível confirmar que é você'), findsOneWidget);
+    expect(find.textContaining('R\$'), findsNothing);
+    await tester.pumpAndSettle(const Duration(seconds: 3));
+
+    auth.result = AuthResult.success;
+    await tester.tap(find.byTooltip('Exibir valores'));
+    await tester.pump();
+    expect(find.text('R\$ 5.000,50'), findsOneWidget);
   });
 
   testWidgets('sem gastos não mostra o cartão de categorias', (tester) async {

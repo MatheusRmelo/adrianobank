@@ -139,6 +139,14 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('Saída, ')), findsOneWidget);
   });
 
+  testWidgets('o botão de olho também oculta o extrato', (tester) async {
+    await pump(tester, ready([tx()]));
+    expect(find.textContaining('R\$'), findsOneWidget);
+    await tester.tap(find.byTooltip('Ocultar valores'));
+    await tester.pump();
+    expect(find.textContaining('R\$'), findsNothing);
+  });
+
   testWidgets('mostra todos os status', (tester) async {
     await pump(
       tester,

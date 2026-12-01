@@ -9,9 +9,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../core/config/env.dart';
 import '../core/format/formatters.dart';
 import '../core/network/mock_scenario.dart';
+import '../core/share/image_sharer.dart';
 import '../core/time/period.dart';
 import '../core/widgets/app_icons.dart';
 import '../core/widgets/state_views.dart';
+import '../features/budgets/presentation/budgets_page.dart';
 import '../features/dashboard/presentation/dashboard_bloc.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
 import '../features/market/domain/market.dart';
@@ -20,6 +22,7 @@ import '../features/market/presentation/market_cubit.dart';
 import '../features/market/presentation/market_page.dart';
 import '../features/onboarding/presentation/onboarding_page.dart';
 import '../features/preferences/presentation/preferences_cubit.dart';
+import '../features/preferences/presentation/privacy.dart';
 import '../features/preferences/presentation/profile_page.dart';
 import '../features/transactions/domain/transaction.dart';
 import '../features/transactions/domain/transaction_filter.dart';
@@ -37,6 +40,7 @@ abstract final class Routes {
   static const market = 'market';
   static const asset = 'asset-detail';
   static const profile = 'profile';
+  static const budgets = 'budgets';
 }
 
 GoRouter buildRouter(GetIt di, PreferencesCubit preferences) {
@@ -83,9 +87,11 @@ GoRouter buildRouter(GetIt di, PreferencesCubit preferences) {
         name: Routes.onboarding,
         builder: (context, state) => OnboardingPage(
           onSkip: () => leaveOnboarding(context),
-          onChoose: (hide) {
-            preferences.setHideBalance(hide: hide);
-            leaveOnboarding(context);
+          onChoose: (hide) async {
+            final result = await preferences.setHideBalance(hide: hide);
+            if (!context.mounted) return;
+            // Ao rever com o bloqueio ligado, exibir exige autenticação.
+            if (reportAuth(context, result)) leaveOnboarding(context);
           },
         ),
       ),
@@ -95,7 +101,27 @@ GoRouter buildRouter(GetIt di, PreferencesCubit preferences) {
         builder: (context, state) => ProfilePage(
           formatters: formatters,
           mock: di<Env>().isDev ? di<MockController>() : null,
+          onOpenBudgets: () => unawaited(context.pushNamed(Routes.budgets)),
           onOpenTutorial: () => unawaited(context.pushNamed(Routes.onboarding)),
+        ),
+      ),
+      GoRoute(
+        path: '/limites',
+        name: Routes.budgets,
+        builder: (context, state) => BudgetsPage(
+          formatters: formatters,
+          onOpenSpending: (category) => openStatement(
+            context,
+            TransactionFilter(
+              types: const {TransactionType.debit},
+              statuses: const {
+                TransactionStatus.completed,
+                TransactionStatus.pending,
+              },
+              categories: {category},
+              period: const CurrentMonth(),
+            ),
+          ),
         ),
       ),
       StatefulShellRoute.indexedStack(
@@ -114,6 +140,8 @@ GoRouter buildRouter(GetIt di, PreferencesCubit preferences) {
                     onOpenTransaction: (item) => openTransaction(context, item),
                     onOpenStatement: (filter) => openStatement(context, filter),
                     onOpenCrypto: () => context.goNamed(Routes.market),
+                    onOpenBudgets: () =>
+                        unawaited(context.pushNamed(Routes.budgets)),
                     onOpenProfile: () =>
                         unawaited(context.pushNamed(Routes.profile)),
                   ),
@@ -142,6 +170,7 @@ GoRouter buildRouter(GetIt di, PreferencesCubit preferences) {
                       ),
                       child: TransactionDetailPage(
                         formatters: formatters,
+                        sharer: di<ImageSharer>(),
                         onOpenSimilar: (item) => openStatement(
                           context,
                           TransactionFilter(query: item.description),
@@ -195,12 +224,28 @@ GoRouter buildRouter(GetIt di, PreferencesCubit preferences) {
                       final asset = CryptoAsset.byId(
                         state.pathParameters['id']!,
                       )!;
-                      return BlocProvider(
-                        create: (_) {
-                          final cubit = di<AssetHistoryCubit>(param1: asset);
-                          unawaited(cubit.load());
-                          return cubit;
-                        },
+                      return MultiBlocProvider(
+                        providers: [
+                          BlocProvider(
+                            create: (_) {
+                              final cubit = di<AssetHistoryCubit>(
+                                param1: asset,
+                              );
+                              unawaited(cubit.load());
+                              return cubit;
+                            },
+                          ),
+                          BlocProvider(
+                            lazy: false,
+                            create: (_) {
+                              final cubit = di<AssetPositionCubit>(
+                                param1: asset,
+                              );
+                              unawaited(cubit.load());
+                              return cubit;
+                            },
+                          ),
+                        ],
                         child: AssetDetailPage(
                           asset: asset,
                           formatters: formatters,

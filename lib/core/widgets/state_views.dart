@@ -168,16 +168,24 @@ class NoticeBanner extends StatelessWidget {
 
 /// Valor que some da tela e também do leitor de tela.
 class PrivateText extends StatelessWidget {
-  const PrivateText(this.text, {required this.hidden, this.style, super.key});
+  const PrivateText(
+    this.text, {
+    required this.hidden,
+    this.style,
+    this.textAlign,
+    super.key,
+  });
 
   final String text;
   final bool hidden;
   final TextStyle? style;
+  final TextAlign? textAlign;
 
   @override
   Widget build(BuildContext context) => Text(
     hidden ? '••••••' : text,
     semanticsLabel: hidden ? 'Valor oculto' : null,
     style: style,
+    textAlign: textAlign,
   );
 }

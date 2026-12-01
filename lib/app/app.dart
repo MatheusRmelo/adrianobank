@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/widgets/app_icons.dart';
 import '../core/widgets/app_theme.dart';
 import '../core/widgets/state_views.dart';
+import '../features/budgets/presentation/budget_cubit.dart';
 import '../features/preferences/domain/preferences.dart';
 import '../features/preferences/presentation/preferences_cubit.dart';
 import '../features/transactions/presentation/statement/statement_bloc.dart';
@@ -38,6 +39,7 @@ class _AdrianoBankAppState extends State<AdrianoBankApp> {
     unawaited(_sync.start());
     _lifecycle = AppLifecycleListener(
       onResume: () => unawaited(_sync.refreshIfStale()),
+      onHide: _preferences.onBackground,
     );
   }
 
@@ -57,6 +59,7 @@ class _AdrianoBankAppState extends State<AdrianoBankApp> {
       BlocProvider.value(value: _preferences),
       // Acima das abas: atalhos de outras telas filtram o mesmo extrato.
       BlocProvider(create: (_) => widget.dependencies<StatementBloc>()),
+      BlocProvider(create: (_) => widget.dependencies<BudgetCubit>()),
     ],
     child: BlocSelector<PreferencesCubit, Preferences, AppThemeMode>(
       selector: (preferences) => preferences.theme,

@@ -33,6 +33,11 @@ abstract final class AppIcons {
   static const IconData check = LucideIcons.check;
   static const IconData lost = LucideIcons.compass;
   static const IconData tutorial = LucideIcons.bookOpen;
+  static const IconData share = LucideIcons.share2;
+  static const IconData lock = LucideIcons.fingerprintPattern;
+  static const IconData budget = LucideIcons.gauge;
+  static const IconData trendUp = LucideIcons.trendingUp;
+  static const IconData trendDown = LucideIcons.trendingDown;
   static const IconData shield = LucideIcons.shieldCheck;
   static const IconData salary = LucideIcons.banknote;
   static const IconData transfer = LucideIcons.arrowLeftRight;

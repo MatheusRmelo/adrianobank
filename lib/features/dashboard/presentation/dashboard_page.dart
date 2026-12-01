@@ -9,6 +9,7 @@ import '../../../core/widgets/app_theme.dart';
 import '../../../core/widgets/kit.dart';
 import '../../../core/widgets/period_picker.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../budgets/presentation/budget_card.dart';
 import '../../preferences/domain/preferences.dart';
 import '../../preferences/presentation/preferences_cubit.dart';
 import '../../transactions/domain/transaction.dart';
@@ -29,6 +30,7 @@ class DashboardPage extends StatelessWidget {
     required this.onOpenStatement,
     required this.onOpenCrypto,
     required this.onOpenProfile,
+    required this.onOpenBudgets,
     super.key,
   });
 
@@ -40,6 +42,7 @@ class DashboardPage extends StatelessWidget {
   final ValueChanged<TransactionFilter> onOpenStatement;
   final VoidCallback onOpenCrypto;
   final VoidCallback onOpenProfile;
+  final VoidCallback onOpenBudgets;
 
   @override
   Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
@@ -115,6 +118,17 @@ class DashboardPage extends StatelessWidget {
           ),
         ),
       ),
+      SliverPadding(
+        padding: gutter,
+        sliver: SliverToBoxAdapter(
+          child: BudgetCard(
+            forAlerts: true,
+            formatters: formatters,
+            hidden: hidden,
+            onOpen: onOpenBudgets,
+          ),
+        ),
+      ),
       SliverToBoxAdapter(
         child: PeriodPicker(
           selected: state.period,
@@ -129,6 +143,8 @@ class DashboardPage extends StatelessWidget {
         sliver: SliverToBoxAdapter(
           child: FlowCard(
             summary: data.summary,
+            comparison: data.comparison,
+            period: state.period,
             formatters: formatters,
             hidden: hidden,
           ),
@@ -153,6 +169,17 @@ class DashboardPage extends StatelessWidget {
             ),
           ),
         ),
+      SliverPadding(
+        padding: gutter,
+        sliver: SliverToBoxAdapter(
+          child: BudgetCard(
+            forAlerts: false,
+            formatters: formatters,
+            hidden: hidden,
+            onOpen: onOpenBudgets,
+          ),
+        ),
+      ),
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(20, 24, 12, 4),
         sliver: SliverToBoxAdapter(

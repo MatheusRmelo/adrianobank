@@ -1,11 +1,19 @@
+import 'dart:async';
+import 'dart:typed_data';
+import 'dart:ui' show ImageByteFormat;
+
+import 'package:flutter/rendering.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/format/formatters.dart';
+import '../../../../core/share/image_sharer.dart';
 import '../../../../core/widgets/app_icons.dart';
 import '../../../../core/widgets/app_theme.dart';
 import '../../../../core/widgets/kit.dart';
 import '../../../../core/widgets/state_views.dart';
+import '../../../preferences/presentation/preferences_cubit.dart';
+import '../../../preferences/presentation/privacy.dart';
 import '../../domain/transaction.dart';
 import '../transaction_labels.dart';
 import 'transaction_detail_cubit.dart';
@@ -13,11 +21,13 @@ import 'transaction_detail_cubit.dart';
 class TransactionDetailPage extends StatelessWidget {
   const TransactionDetailPage({
     required this.formatters,
+    required this.sharer,
     required this.onOpenSimilar,
     super.key,
   });
 
   final Formatters formatters;
+  final ImageSharer sharer;
 
   /// Abre o extrato com transações de mesma descrição.
   final ValueChanged<Transaction> onOpenSimilar;
@@ -27,7 +37,7 @@ class TransactionDetailPage extends StatelessWidget {
     backgroundColor: context.colors.surface,
     body: Column(
       children: [
-        const PageHeader(title: 'Comprovante'),
+        const PageHeader(title: 'Comprovante', trailing: PrivacyButton()),
         Expanded(
           child: BlocBuilder<TransactionDetailCubit, TransactionDetailState>(
             builder: (context, state) => SingleChildScrollView(
@@ -45,6 +55,7 @@ class TransactionDetailPage extends StatelessWidget {
                 DetailReady(:final transaction) => _Receipt(
                   transaction: transaction,
                   formatters: formatters,
+                  sharer: sharer,
                   onOpenSimilar: () => onOpenSimilar(transaction),
                 ),
               },
@@ -56,32 +67,95 @@ class TransactionDetailPage extends StatelessWidget {
   );
 }
 
-class _Receipt extends StatelessWidget {
+class _Receipt extends StatefulWidget {
   const _Receipt({
     required this.transaction,
     required this.formatters,
+    required this.sharer,
     required this.onOpenSimilar,
   });
 
   final Transaction transaction;
   final Formatters formatters;
+  final ImageSharer sharer;
   final VoidCallback onOpenSimilar;
 
-  List<(String, String)> get _fields {
+  @override
+  State<_Receipt> createState() => _ReceiptState();
+}
+
+class _ReceiptState extends State<_Receipt> {
+  final GlobalKey _capture = GlobalKey();
+  final GlobalKey _shareButton = GlobalKey();
+  bool _sharing = false;
+
+  Transaction get transaction => widget.transaction;
+
+  Formatters get formatters => widget.formatters;
+
+  /// A imagem só sai com os valores visíveis: o bloqueio vale aqui também.
+  Future<void> _share() async {
+    if (_sharing) return;
+    _sharing = true;
+    try {
+      final auth = await context.read<PreferencesCubit>().setHideBalance(
+        hide: false,
+      );
+      if (!mounted || !reportAuth(context, auth)) return;
+      // Espera o quadro com os valores antes de capturar.
+      await WidgetsBinding.instance.endOfFrame;
+      final bytes = await _render();
+      if (!mounted) return;
+      final box = _shareButton.currentContext?.findRenderObject();
+      final shared =
+          bytes != null &&
+          await widget.sharer.sharePng(
+            bytes,
+            'comprovante-${transaction.id}.png',
+            origin: box is RenderBox
+                ? box.localToGlobal(Offset.zero) & box.size
+                : null,
+          );
+      if (!shared && mounted) {
+        showToast(
+          context,
+          'Não foi possível compartilhar',
+          icon: AppIcons.error,
+        );
+      }
+    } finally {
+      _sharing = false;
+    }
+  }
+
+  Future<Uint8List?> _render() async {
+    final boundary = _capture.currentContext?.findRenderObject();
+    if (boundary is! RenderRepaintBoundary) return null;
+    final image = await boundary.toImage(pixelRatio: 3);
+    try {
+      final data = await image.toByteData(format: ImageByteFormat.png);
+      return data?.buffer.asUint8List();
+    } finally {
+      image.dispose();
+    }
+  }
+
+  /// Rótulo, valor e se é sensível.
+  List<(String, String, bool)> get _fields {
     final tx = transaction;
     final trade = tx.trade;
     final counterparty = tx.counterparty;
     return [
-      ('Tipo', tx.type.label),
-      ('Data e hora', formatters.dateTime(tx.occurredAt)),
-      ('Categoria', tx.category.label),
-      ('Forma', methodLabel(tx.method)),
-      if (counterparty != null) ('Origem/destino', counterparty),
+      ('Tipo', tx.type.label, false),
+      ('Data e hora', formatters.dateTime(tx.occurredAt), false),
+      ('Categoria', tx.category.label, false),
+      ('Forma', methodLabel(tx.method), false),
+      if (counterparty != null) ('Origem/destino', counterparty, false),
       if (trade != null) ...[
-        ('Quantidade', formatters.quantity(trade.quantity)),
-        ('Preço unitário', formatters.money(trade.unitPrice)),
+        ('Quantidade', formatters.quantity(trade.quantity), true),
+        ('Preço unitário', formatters.money(trade.unitPrice), true),
       ],
-      ('Identificador', tx.id),
+      ('Identificador', tx.id, false),
     ];
   }
 
@@ -90,89 +164,113 @@ class _Receipt extends StatelessWidget {
     isCredit: transaction.type == TransactionType.credit,
   );
 
-  String get _asText => [
-    'AdrianoBank: comprovante',
-    transaction.description,
-    _amount,
-    'Status: ${transaction.status.label}',
-    for (final (label, value) in _fields) '$label: $value',
-  ].join('\n');
-
   @override
   Widget build(BuildContext context) {
     final tx = transaction;
     final colors = context.colors;
     final isCredit = tx.type == TransactionType.credit;
+    final hidden = context.select<PreferencesCubit, bool>(
+      (cubit) => cubit.state.hideBalance,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
       child: Column(
         children: [
-          ClipPath(
-            clipper: const _TornEdge(),
-            child: Container(
-              width: double.infinity,
-              color: colors.background,
-              padding: const EdgeInsets.fromLTRB(20, 28, 20, 36),
-              child: Column(
-                children: [
-                  IconTile(
-                    icon: tx.category.icon,
-                    size: 60,
-                    background: isCredit
-                        ? colors.incomeSurface
-                        : colors.surface,
-                    foreground: isCredit ? colors.income : colors.text,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    tx.description,
-                    textAlign: TextAlign.center,
-                    style: context.texts.bodyLarge,
-                  ),
-                  const SizedBox(height: 4),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      _amount,
-                      style: context.texts.displaySmall?.copyWith(
-                        color: tx.status.isVoid
-                            ? colors.muted
-                            : isCredit
-                            ? colors.income
-                            : colors.text,
-                        decoration: tx.status.isVoid
-                            ? TextDecoration.lineThrough
-                            : null,
+          RepaintBoundary(
+            key: _capture,
+            child: ColoredBox(
+              color: colors.surface,
+              child: ClipPath(
+                clipper: const _TornEdge(),
+                child: Container(
+                  width: double.infinity,
+                  color: colors.background,
+                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 36),
+                  child: Column(
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          // Assinatura na imagem compartilhada.
+                          BrandMark(size: 18, color: colors.brand),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              'AdrianoBank',
+                              style: context.texts.labelMedium,
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
+                      const SizedBox(height: 20),
+                      IconTile(
+                        icon: tx.category.icon,
+                        size: 60,
+                        background: isCredit
+                            ? colors.incomeSurface
+                            : colors.surface,
+                        foreground: isCredit ? colors.income : colors.text,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        tx.description,
+                        textAlign: TextAlign.center,
+                        style: context.texts.bodyLarge,
+                      ),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: PrivateText(
+                          _amount,
+                          hidden: hidden,
+                          style: context.texts.displaySmall?.copyWith(
+                            color: tx.status.isVoid
+                                ? colors.muted
+                                : isCredit
+                                ? colors.income
+                                : colors.text,
+                            decoration: tx.status.isVoid && !hidden
+                                ? TextDecoration.lineThrough
+                                : null,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      _Status(transaction: tx),
+                      const SizedBox(height: 12),
+                      for (final (label, value, sensitive) in _fields)
+                        _Field(
+                          label: label,
+                          value: value,
+                          hidden: sensitive && hidden,
+                        ),
+                    ],
                   ),
-                  const SizedBox(height: 20),
-                  _Status(transaction: tx),
-                  const SizedBox(height: 12),
-                  for (final (label, value) in _fields)
-                    _Field(label: label, value: value),
-                ],
+                ),
               ),
             ),
           ),
           const SizedBox(height: 20),
           AppButton(
-            key: const Key('copy'),
-            icon: AppIcons.copy,
-            label: 'Copiar identificador',
-            onTap: () =>
-                copyToClipboard(context, tx.id, 'Identificador copiado'),
+            key: _shareButton,
+            icon: AppIcons.share,
+            label: 'Compartilhar comprovante',
+            onTap: () => unawaited(_share()),
           ),
           const SizedBox(height: 10),
           AppButton(
-            icon: AppIcons.statement,
-            label: 'Copiar comprovante',
+            key: const Key('copy'),
+            icon: AppIcons.copy,
+            label: 'Copiar identificador',
             tone: ButtonTone.outline,
             onTap: () =>
-                copyToClipboard(context, _asText, 'Comprovante copiado'),
+                copyToClipboard(context, tx.id, 'Identificador copiado'),
           ),
           const SizedBox(height: 4),
-          LinkButton(label: 'Ver transações parecidas', onTap: onOpenSimilar),
+          LinkButton(
+            label: 'Ver transações parecidas',
+            onTap: widget.onOpenSimilar,
+          ),
         ],
       ),
     );
@@ -225,10 +323,15 @@ class _Status extends StatelessWidget {
 }
 
 class _Field extends StatelessWidget {
-  const _Field({required this.label, required this.value});
+  const _Field({
+    required this.label,
+    required this.value,
+    required this.hidden,
+  });
 
   final String label;
   final String value;
+  final bool hidden;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
@@ -249,8 +352,9 @@ class _Field extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             flex: 6,
-            child: Text(
+            child: PrivateText(
               value,
+              hidden: hidden,
               textAlign: TextAlign.end,
               style: context.texts.labelMedium,
             ),

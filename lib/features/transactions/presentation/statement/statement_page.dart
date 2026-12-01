@@ -8,6 +8,8 @@ import '../../../../core/widgets/app_icons.dart';
 import '../../../../core/widgets/app_theme.dart';
 import '../../../../core/widgets/kit.dart';
 import '../../../../core/widgets/state_views.dart';
+import '../../../preferences/presentation/preferences_cubit.dart';
+import '../../../preferences/presentation/privacy.dart';
 import '../../domain/transaction.dart';
 import '../../domain/transaction_filter.dart';
 import '../sync/sync_banner.dart';
@@ -90,7 +92,11 @@ class _StatementPageState extends State<StatementPage> {
   Widget build(BuildContext context) => Scaffold(
     body: Column(
       children: [
-        const PageHeader(title: 'Extrato', large: true),
+        const PageHeader(
+          title: 'Extrato',
+          large: true,
+          trailing: PrivacyButton(),
+        ),
         _SearchBar(
           controller: _search,
           onChanged: (text) => _bloc.add(StatementQueryChanged(text)),
@@ -122,7 +128,13 @@ class _StatementPageState extends State<StatementPage> {
                   key: const PageStorageKey('statement'),
                   primary: true,
                   physics: const AlwaysScrollableScrollPhysics(),
-                  slivers: _slivers(context, state),
+                  slivers: _slivers(
+                    context,
+                    state,
+                    context.select<PreferencesCubit, bool>(
+                      (cubit) => cubit.state.hideBalance,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -132,7 +144,11 @@ class _StatementPageState extends State<StatementPage> {
     ),
   );
 
-  List<Widget> _slivers(BuildContext context, StatementState state) {
+  List<Widget> _slivers(
+    BuildContext context,
+    StatementState state,
+    bool hidden,
+  ) {
     Widget box(Widget child) => SliverToBoxAdapter(child: child);
     final failure = state.failure;
 
@@ -205,6 +221,7 @@ class _StatementPageState extends State<StatementPage> {
                 key: ValueKey(items[index].id),
                 transaction: items[index],
                 formatters: widget.formatters,
+                hidden: hidden,
                 onTap: () => widget.onOpenTransaction(items[index]),
               ),
             ),

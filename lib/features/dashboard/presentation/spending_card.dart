@@ -2,10 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/formatters.dart';
 import '../../../core/money/money.dart';
+import '../../../core/time/period.dart';
+import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/app_theme.dart';
 import '../../../core/widgets/kit.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../transactions/domain/period_summary.dart';
+import '../../transactions/domain/spending_comparison.dart';
 import '../../transactions/domain/transaction.dart';
 import '../../transactions/presentation/transaction_labels.dart';
 import 'evolution_chart.dart';
@@ -16,9 +19,13 @@ class FlowCard extends StatelessWidget {
     required this.summary,
     required this.formatters,
     required this.hidden,
+    required this.period,
+    this.comparison,
     super.key,
   });
 
+  final Period period;
+  final SpendingComparison? comparison;
   final PeriodSummary summary;
   final Formatters formatters;
   final bool hidden;
@@ -46,6 +53,8 @@ class FlowCard extends StatelessWidget {
             ),
           ],
         ),
+        if (comparison?.percent case final percent? when !hidden)
+          _Comparison(percent: percent, period: period),
         const SizedBox(height: 16),
         EvolutionChart(
           summary: summary,
@@ -96,6 +105,46 @@ class FlowCard extends StatelessWidget {
           ),
         ),
       );
+}
+
+class _Comparison extends StatelessWidget {
+  const _Comparison({required this.percent, required this.period});
+
+  final int percent;
+  final Period period;
+
+  String get _base => switch (period) {
+    LastDays(:final days) => 'nos $days dias anteriores',
+    CurrentMonth() => 'no mesmo período do mês passado',
+    _ => 'no período anterior',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final size = percent.abs() > 999 ? 'mais de 999' : '${percent.abs()}';
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Row(
+        children: [
+          Icon(
+            percent > 0 ? AppIcons.trendUp : AppIcons.trendDown,
+            size: 18,
+            color: context.colors.text,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              percent == 0
+                  ? 'Você gastou o mesmo que $_base'
+                  : 'Você gastou $size% ${percent > 0 ? 'mais' : 'menos'} '
+                        'que $_base',
+              style: context.texts.labelMedium,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 /// Para onde foi o dinheiro. Tocar abre o extrato da categoria.
