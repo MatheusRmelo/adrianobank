@@ -205,22 +205,25 @@ class _Header extends StatelessWidget {
                 hidden: hidden,
               ),
               const SizedBox(height: 24),
-              Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  Semantics(
-                    header: true,
-                    child: Text(
-                      'Transações recentes',
-                      style: context.texts.titleMedium,
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        'Transações recentes',
+                        style: context.texts.titleMedium,
+                      ),
                     ),
-                  ),
-                  TextButton(
-                    onPressed: onOpenStatement,
-                    child: const Text('Ver extrato'),
-                  ),
-                ],
+                    TextButton(
+                      onPressed: onOpenStatement,
+                      child: const Text('Ver extrato'),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

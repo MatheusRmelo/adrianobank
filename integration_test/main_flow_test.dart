@@ -61,6 +61,13 @@ void main() {
     expect(finder, findsWidgets);
   }
 
+  // Sem pumpAndSettle: o indicador de "carregando mais" anima sem parar.
+  Future<void> settle(WidgetTester tester) async {
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
   String textOf(WidgetTester tester, Finder finder) =>
       tester.widget<Text>(finder.first).data!;
 
@@ -77,10 +84,10 @@ void main() {
     expect(shown, startsWith('R\$ '));
 
     await tester.tap(find.byTooltip('Ocultar valores'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(textOf(tester, balance), '••••••');
     await tester.tap(find.byTooltip('Exibir valores'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     expect(textOf(tester, balance), shown);
 
     await tester.tap(find.byIcon(Icons.receipt_long_outlined));
@@ -88,11 +95,11 @@ void main() {
     await waitFor(tester, find.byType(TransactionTile));
 
     await tester.tap(find.byKey(const Key('filters')));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.widgetWithText(FilterChip, 'Saída'));
     await tester.pump();
     await tester.ensureVisible(find.text('Aplicar filtros'));
-    await tester.pumpAndSettle();
+    await settle(tester);
     await tester.tap(find.text('Aplicar filtros'));
     await tester.pump(const Duration(milliseconds: 500));
     await tester.enterText(find.byKey(const Key('search')), 'mercado');

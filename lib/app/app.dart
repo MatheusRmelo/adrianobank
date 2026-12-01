@@ -1,8 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'
-    show GlobalWidgetsLocalizations;
 import 'package:get_it/get_it.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -14,10 +12,6 @@ import '../features/preferences/presentation/preferences_cubit.dart';
 import '../features/transactions/presentation/sync/sync_cubit.dart';
 import 'router.dart';
 
-const _localizations = <LocalizationsDelegate<Object>>[
-  GlobalMaterialLocalizations.delegate,
-  GlobalWidgetsLocalizations.delegate,
-];
 const _locale = Locale('pt', 'BR');
 
 class AdrianoBankApp extends StatefulWidget {
@@ -71,7 +65,7 @@ class _AdrianoBankAppState extends State<AdrianoBankApp> {
         },
         locale: _locale,
         supportedLocales: const [_locale],
-        localizationsDelegates: _localizations,
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
         routerConfig: _router,
       ),
     ),
