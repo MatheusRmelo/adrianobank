@@ -1,0 +1,189 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/format/formatters.dart';
+import '../../../core/money/money.dart';
+import '../../../core/widgets/app_theme.dart';
+import '../../../core/widgets/state_views.dart';
+import '../domain/market.dart';
+import 'market_cubit.dart';
+
+class AssetDetailPage extends StatelessWidget {
+  const AssetDetailPage({
+    required this.asset,
+    required this.formatters,
+    super.key,
+  });
+
+  final CryptoAsset asset;
+  final Formatters formatters;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(asset.label)),
+    body: BlocBuilder<AssetHistoryCubit, AssetHistoryState>(
+      builder: (context, state) {
+        final history = state.history;
+        final failure = state.failure;
+        return SingleChildScrollView(
+          child: history != null
+              ? _History(history: history, formatters: formatters)
+              : failure != null
+              ? MessageView.failure(
+                  failure,
+                  onRetry: context.read<AssetHistoryCubit>().load,
+                )
+              : const SkeletonList(count: 3),
+        );
+      },
+    ),
+  );
+}
+
+class _History extends StatefulWidget {
+  const _History({required this.history, required this.formatters});
+
+  final Cached<List<PricePoint>> history;
+  final Formatters formatters;
+
+  @override
+  State<_History> createState() => _HistoryState();
+}
+
+class _HistoryState extends State<_History> {
+  int? _selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final points = widget.history.value;
+    final formatters = widget.formatters;
+    final point = points[_selected ?? points.length - 1];
+    String price(PricePoint p) => formatters.money(Money.fromDecimal(p.price));
+    final sorted = [...points]..sort((a, b) => a.price.compareTo(b.price));
+    final muted = context.texts.bodySmall?.copyWith(
+      color: context.colors.muted,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (widget.history.isStale)
+          NoticeBanner(
+            icon: Icons.cloud_off_outlined,
+            message:
+                'Histórico de ${formatters.dateTime(widget.history.fetchedAt)}; '
+                'pode estar desatualizado.',
+          ),
+        Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Preço em ${formatters.dateTime(point.time)}', style: muted),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(price(point), style: context.texts.displaySmall),
+              ),
+              const SizedBox(height: 24),
+              Semantics(
+                label:
+                    'Preço nos últimos 30 dias. '
+                    'Mínima ${price(sorted.first)}, '
+                    'máxima ${price(sorted.last)}',
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    void select(double x) => setState(
+                      () => _selected =
+                          (x / constraints.maxWidth * (points.length - 1))
+                              .round()
+                              .clamp(0, points.length - 1),
+                    );
+                    return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTapDown: (d) => select(d.localPosition.dx),
+                      onHorizontalDragUpdate: (d) => select(d.localPosition.dx),
+                      child: CustomPaint(
+                        size: Size(constraints.maxWidth, 180),
+                        painter: _LinePainter(
+                          points: points,
+                          selected: _selected,
+                          color: context.colors.chartIncome,
+                          guide: context.colors.muted,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Mínima ${price(sorted.first)} · máxima ${price(sorted.last)} '
+                'em 30 dias',
+                style: muted,
+              ),
+              const SizedBox(height: 8),
+              Text('Data provided by CoinGecko', style: muted),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _LinePainter extends CustomPainter {
+  _LinePainter({
+    required this.points,
+    required this.selected,
+    required this.color,
+    required this.guide,
+  });
+
+  final List<PricePoint> points;
+  final int? selected;
+  final Color color;
+  final Color guide;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // double apenas para posicionar pixels.
+    final values = [for (final p in points) p.price.toDouble()];
+    final low = values.reduce((a, b) => a < b ? a : b);
+    final high = values.reduce((a, b) => a > b ? a : b);
+    Offset at(int i) => Offset(
+      points.length == 1
+          ? size.width / 2
+          : size.width * i / (points.length - 1),
+      high == low
+          ? size.height / 2
+          : 8 + (size.height - 16) * (1 - (values[i] - low) / (high - low)),
+    );
+
+    final path = Path()..moveTo(at(0).dx, at(0).dy);
+    for (var i = 1; i < points.length; i++) {
+      path.lineTo(at(i).dx, at(i).dy);
+    }
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeJoin = StrokeJoin.round,
+    );
+
+    final marker = at(selected ?? points.length - 1);
+    if (selected != null) {
+      canvas.drawLine(
+        Offset(marker.dx, 0),
+        Offset(marker.dx, size.height),
+        Paint()..color = guide,
+      );
+    }
+    canvas.drawCircle(marker, 4, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_LinePainter old) =>
+      old.points != points || old.selected != selected || old.color != color;
+}
