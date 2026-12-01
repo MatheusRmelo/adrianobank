@@ -86,11 +86,13 @@ void main() {
     });
 
     test('23:59 e 00:00 locais caem em dias diferentes', () {
-      final summary = calculator
-          .summarize(const DateSpan(CalendarDate(2026, 11, 29), day), [
-            tx(cents: 1, at: DateTime.utc(2026, 11, 30, 2, 59, 59)),
-            tx(cents: 2, at: DateTime.utc(2026, 11, 30, 3)),
-          ]);
+      final summary = calculator.summarize(
+        const DateSpan(CalendarDate(2026, 11, 29), day),
+        [
+          tx(cents: 1, at: DateTime.utc(2026, 11, 30, 2, 59, 59)),
+          tx(cents: 2, at: DateTime.utc(2026, 11, 30, 3)),
+        ],
+      );
       expect(summary.buckets.map((b) => b.expense.cents), [1, 2]);
     });
 
