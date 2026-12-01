@@ -27,9 +27,7 @@ class TransactionTile extends StatelessWidget {
     final tx = transaction;
     final isCredit = tx.type == TransactionType.credit;
     final color = isCredit ? context.colors.income : context.colors.expense;
-    final inactive =
-        tx.status == TransactionStatus.failed ||
-        tx.status == TransactionStatus.refunded;
+    final inactive = tx.status.isVoid;
     final when = showDate
         ? formatters.dateTime(tx.occurredAt)
         : formatters.time(tx.occurredAt);

@@ -56,11 +56,11 @@ flutter test integration_test -d <dispositivo> --dart-define-from-file=env/dev.j
 | Domínio | 205/226 | 90.7% |
 | ViewModels | 232/235 | 98.7% |
 | Dados | 600/656 | 91.5% |
-| Total | 1960/2211 | 88.6% |
+| Total | 1964/2216 | 88.6% |
 
 O CI publica o relatório completo como artefato e falha abaixo de 70% no domínio ou nos ViewModels. Ele também repete os testes em outros fusos.
 
-**Sem cobertura automatizada:** Keystore real, abertura do navegador, inicialização em `main.dart` e a CoinGecko real (não determinística; os testes usam o formato observado na API).
+**Sem cobertura automatizada:** detecção de rede do sistema (os testes usam um monitor controlado), Keystore real, abertura do navegador, inicialização em `main.dart` e a CoinGecko real (não determinística; os testes usam o formato observado na API).
 
 ## APK de release
 

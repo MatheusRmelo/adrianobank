@@ -78,9 +78,14 @@ class _Receipt extends StatelessWidget {
               formatters.signedMoney(tx.amount, isCredit: isCredit),
               style: context.texts.displaySmall?.copyWith(
                 fontWeight: FontWeight.w700,
-                color: isCredit
+                color: tx.status.isVoid
+                    ? context.colors.muted
+                    : isCredit
                     ? context.colors.income
                     : context.colors.expense,
+                decoration: tx.status.isVoid
+                    ? TextDecoration.lineThrough
+                    : null,
               ),
             ),
           ),

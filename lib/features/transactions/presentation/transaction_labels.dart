@@ -15,6 +15,10 @@ extension TransactionTypeLabel on TransactionType {
 }
 
 extension TransactionStatusLabel on TransactionStatus {
+  /// Não movimentou dinheiro: o valor aparece riscado.
+  bool get isVoid =>
+      this == TransactionStatus.failed || this == TransactionStatus.refunded;
+
   String get label => switch (this) {
     TransactionStatus.completed => 'Concluída',
     TransactionStatus.pending => 'Pendente',

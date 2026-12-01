@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:adrianobank/app/app.dart';
 import 'package:adrianobank/app/dependencies.dart';
 import 'package:adrianobank/core/config/env.dart';
@@ -20,36 +22,50 @@ class _Clock implements Clock {
   DateTime nowUtc() => DateTime.utc(2026, 11, 30, 15);
 }
 
-class _Online implements ConnectivityMonitor {
-  @override
-  Future<bool> isOnline() async => true;
+class _Network implements ConnectivityMonitor {
+  bool online = true;
+  final StreamController<bool> _changes = StreamController.broadcast();
+
+  void set({required bool online}) {
+    this.online = online;
+    _changes.add(online);
+  }
 
   @override
-  Stream<bool> watch() => const Stream.empty();
+  Future<bool> isOnline() async => online;
+
+  @override
+  Stream<bool> watch() => _changes.stream;
 }
 
 /// App completo, com banco em memória e API simulada. Não usa rede.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
-  Future<MockController> start(WidgetTester tester) async {
+  Future<MockController> start(
+    WidgetTester tester, {
+    _Network? network,
+    AppDatabase? existing,
+  }) async {
     SharedPreferences.setMockInitialValues({});
     await initializeDateFormatting('pt_BR');
-    final database = AppDatabase(NativeDatabase.memory());
+    final database = existing ?? AppDatabase(NativeDatabase.memory());
     final dependencies = buildDependencies(
       env: const Env(environment: AppEnvironment.dev, apiKey: ''),
       database: database,
       preferences: SharedPreferencesRepository(
         await SharedPreferences.getInstance(),
       ),
-      connectivity: _Online(),
+      connectivity: network ?? _Network(),
       clock: _Clock(),
     );
-    await tester.pumpWidget(AdrianoBankApp(dependencies: dependencies));
+    await tester.pumpWidget(
+      AdrianoBankApp(key: UniqueKey(), dependencies: dependencies),
+    );
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox());
       await tester.pump();
-      await database.close();
+      if (existing == null) await database.close();
     });
     return dependencies<MockController>();
   }
@@ -153,5 +169,42 @@ void main() {
     );
     await waitFor(tester, find.textContaining('desatualizados'));
     expect(balance, findsOneWidget);
+  });
+
+  testWidgets('offline: avisa, reabre com cache e se recupera', (tester) async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final network = _Network();
+    final balance = find.byKey(const Key('balance'));
+    final warning = find.textContaining('Sem conexão. Os dados são de');
+
+    await start(tester, network: network, existing: database);
+    await waitFor(tester, balance);
+    expect(warning, findsNothing);
+
+    network.set(online: false);
+    await waitFor(tester, warning);
+
+    // App fechado e reaberto, ainda sem rede.
+    await tester.pumpWidget(const SizedBox());
+    await settle(tester);
+    await start(tester, network: network, existing: database);
+    await waitFor(tester, balance);
+    await waitFor(tester, warning);
+
+    network.set(online: true);
+    for (var i = 0; i < 50 && warning.evaluate().isNotEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(warning, findsNothing);
+  });
+
+  testWidgets('offline sem cache oferece nova tentativa', (tester) async {
+    final network = _Network()..online = false;
+    await start(tester, network: network);
+    await waitFor(tester, find.text('Você está sem conexão'));
+    network.online = true;
+    await tester.tap(find.text('Tentar novamente'));
+    await waitFor(tester, find.byKey(const Key('balance')));
   });
 }

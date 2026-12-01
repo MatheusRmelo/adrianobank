@@ -323,7 +323,7 @@ Testes são escritos dentro de cada etapa. Se sobrar tempo, nesta ordem: golden 
 - [x] Arquivos de exemplo e `launch.json` ausentes
 - [x] Repositório Git ainda não iniciado
 - [x] Permissão `INTERNET` só existe em debug/profile; **o APK de release ficaria sem rede**
-- [ ] Release assinado com a chave de debug
+- [x] Release assinado com a chave de debug
 - [x] `applicationId` ainda é `com.example.adrianobank`
 - [x] Flutter 3.44.4 substituído pela estável vigente, 3.50.1
 - [x] Criptografia do Drift: SQLite3 Multiple Ciphers, via hooks do `sqlite3` 3.x
