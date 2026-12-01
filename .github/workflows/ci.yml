@@ -28,7 +28,7 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: dart format --output=none --set-exit-if-changed lib test integration_test tool
       - run: flutter analyze --fatal-infos
-      - run: flutter test --coverage
+      - run: flutter test --coverage --exclude-tags golden
       - run: dart run tool/check_coverage.dart 70
       - run: cat coverage/summary.md >> "$GITHUB_STEP_SUMMARY"
         if: always() && hashFiles('coverage/summary.md') != ''
@@ -54,7 +54,25 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           cache: true
       - run: flutter pub get --enforce-lockfile
-      - run: flutter test
+      - run: flutter test --exclude-tags golden
+
+  # As imagens de referência foram geradas no Windows.
+  golden:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+      - run: flutter pub get --enforce-lockfile
+      - run: flutter test --tags golden
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: golden-failures
+          path: test/goldens/failures/
 
   integration:
     runs-on: ubuntu-latest
