@@ -3,7 +3,7 @@
 Aplicativo Flutter de extrato e gestão financeira.
 Base: "Desafio Técnico — Flutter" (BrasilCard, nível pleno).
 
-**Status:** planejamento. Nenhuma funcionalidade foi implementada ainda.
+**Status:** implementado. O resultado está no [README](../README.md) e as decisões finais, nos [ADRs](adr/).
 
 ## 1. Decisões principais
 
@@ -149,12 +149,13 @@ integration_test/
 | `TransactionDetailCubit` | Observa uma transação por id |
 | `MarketCubit` | Posições e cotações |
 | `SyncCubit` | Sincronização, offline e idade dos dados |
-| `BalanceVisibilityCubit` | Ocultar/exibir saldo, persistido |
+| `PreferencesCubit` | Ocultar/exibir saldo e tema, persistidos |
+| `AssetHistoryCubit` | Histórico de um ativo, cancelado ao fechar |
 
 ### Fluxo de dados
 
 1. A tela assina um stream do banco local e exibe o que já existe.
-2. A sincronização baixa as páginas para uma área temporária.
+2. A sincronização baixa todas as páginas para a memória.
 3. Ao terminar, uma transação do SQLite substitui os dados. Se falhar no meio, o conjunto anterior permanece intacto.
 4. Dashboard, extrato e detalhes são notificados pelo mesmo banco.
 
@@ -234,7 +235,7 @@ flutter run --dart-define-from-file=env/remote.json
 
 Minimalista e com identidade própria. Nubank, Inter, PicPay e Mercado Pago são referência de padrões de uso, sem copiar marca, logo ou telas.
 
-- **Dashboard:** saudação, saldo grande com botão de olho, seletor de período, entradas/saídas, gráfico de barras e cinco transações recentes.
+- **Dashboard:** saldo grande com botão de olho, seletor de período, entradas/saídas, gráfico de barras e cinco transações recentes.
 - **Extrato:** busca fixa, chips de filtro e lista agrupada por dia.
 - **Detalhes:** valor em destaque, status e dados em formato de comprovante, com botão de copiar id.
 - **Cripto:** estimativa, lista de ativos, gráfico de 30 dias e horário da cotação.
@@ -320,12 +321,12 @@ Testes são escritos dentro de cada etapa. Se sobrar tempo, nesta ordem: golden 
 
 - [x] `.gitignore` não protegia `env/remote.json`
 - [x] Arquivos de exemplo e `launch.json` ausentes
-- [ ] Repositório Git ainda não iniciado
-- [ ] Permissão `INTERNET` só existe em debug/profile; **o APK de release ficaria sem rede**
+- [x] Repositório Git ainda não iniciado
+- [x] Permissão `INTERNET` só existe em debug/profile; **o APK de release ficaria sem rede**
 - [ ] Release assinado com a chave de debug
-- [ ] `applicationId` ainda é `com.example.adrianobank`
-- [ ] Flutter instalado é 3.44.4 (24/06/2026); confirmar se ainda é a estável vigente
-- [ ] Confirmar versão e compatibilidade da criptografia do Drift
+- [x] `applicationId` ainda é `com.example.adrianobank`
+- [x] Flutter 3.44.4 substituído pela estável vigente, 3.50.1
+- [x] Criptografia do Drift: SQLite3 Multiple Ciphers, via hooks do `sqlite3` 3.x
 
 ## 11. Rastreabilidade do enunciado
 

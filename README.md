@@ -1,17 +1,92 @@
-# adrianobank
+# AdrianoBank
 
-A new Flutter project.
+Aplicativo Flutter de extrato e gestão financeira: saldo, evolução, extrato com filtros, detalhes e carteira cripto.
 
-## Getting Started
+> Conta e transações são **fictícias**, servidas por uma API simulada dentro do app. A [CoinGecko](https://www.coingecko.com/en/api) fornece as cotações. O motivo está no [ADR 3](docs/adr/0003-ledger-e-coingecko.md).
 
-This project is a starting point for a Flutter application.
+## Pré-requisitos
 
-A few resources to get you started if this is your first Flutter project:
+| Ferramenta | Versão |
+|---|---|
+| Flutter (estável) | 3.50.1 (definida em `.fvmrc`) |
+| Dart | 3.14.0 |
+| JDK | 17 |
+| Android SDK / NDK | 36 / 28.2.13676358 |
+| Android mínimo | 7.0 (API 24) |
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Com FVM: `fvm install` e prefixe os comandos com `fvm`.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Ambiente
+
+Valores reais ficam em `env/*.json`, ignorados pelo Git.
+
+```bash
+cp env/dev.example.json env/dev.json
+cp env/remote.example.json env/remote.json   # preencha API_KEY
+flutter pub get
+```
+
+| Ambiente | Extrato | Cotações | Chave |
+|---|---|---|---|
+| `dev` | simulado | simuladas | não precisa |
+| `remote` | simulado | CoinGecko | [chave Demo](https://docs.coingecko.com/docs/setting-up-your-api-key) |
+
+## Executar
+
+```bash
+flutter run --dart-define-from-file=env/dev.json
+flutter run --dart-define-from-file=env/remote.json
+```
+
+Em `dev`, **Início → Configurações** permite simular rede lenta, 429, erro 500, resposta inválida e offline.
+
+Depois de alterar as tabelas do banco: `dart run build_runner build`.
+
+## Testes
+
+```bash
+flutter analyze --fatal-infos
+flutter test --coverage
+dart run tool/check_coverage.dart 70      # gera coverage/summary.md
+flutter test integration_test -d <dispositivo> --dart-define-from-file=env/dev.json
+```
+
+| Camada | Linhas | Cobertura |
+|---|---|---|
+| Domínio | 205/226 | 90.7% |
+| ViewModels | 232/235 | 98.7% |
+| Dados | 600/656 | 91.5% |
+| Total | 1960/2211 | 88.6% |
+
+O CI publica o relatório completo como artefato e falha abaixo de 70% no domínio ou nos ViewModels. Ele também repete os testes em outros fusos.
+
+**Sem cobertura automatizada:** Keystore real, abertura do navegador, inicialização em `main.dart` e a CoinGecko real (não determinística; os testes usam o formato observado na API).
+
+## APK de release
+
+1. Gere a chave de assinatura, uma única vez, e guarde-a fora do repositório:
+
+   ```bash
+   keytool -genkeypair -v -keystore android/adrianobank-release.jks -alias adrianobank -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+2. Copie `android/key.properties.example` para `android/key.properties` e preencha.
+3. Gere o APK:
+
+   ```bash
+   flutter build apk --release --obfuscate --split-debug-info=symbols --dart-define-from-file=env/remote.json
+   ```
+
+Saída: `build/app/outputs/flutter-apk/app-release.apk`. Guarde `symbols/` para decodificar erros com `flutter symbolize`.
+
+## Documentação
+
+- [Planejamento, mapeamento da API e regras financeiras](docs/PLANEJAMENTO.md)
+- ADRs: [arquitetura](docs/adr/0001-clean-architecture-mvvm.md) · [Bloc](docs/adr/0002-bloc.md) · [dados](docs/adr/0003-ledger-e-coingecko.md) · [dinheiro e tempo](docs/adr/0004-dinheiro-e-tempo.md) · [cache](docs/adr/0005-cache-e-fonte-de-verdade.md) · [erros](docs/adr/0006-erros-e-retentativas.md) · [segurança](docs/adr/0007-seguranca.md)
+
+## Limitações
+
+- Somente leitura e sem autenticação.
+- Cada sincronização baixa o extrato inteiro.
+- A chave da CoinGecko pode ser extraída do APK.
+- Testado em Android; o projeto iOS existe, mas não foi compilado.
