@@ -1,0 +1,4 @@
+storeFile=adrianobank-release.jks
+storePassword=
+keyAlias=adrianobank
+keyPassword=
