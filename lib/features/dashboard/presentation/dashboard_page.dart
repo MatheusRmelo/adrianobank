@@ -1,22 +1,25 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/formatters.dart';
-import '../../../core/money/money.dart';
 import '../../../core/time/period.dart';
+import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/app_theme.dart';
+import '../../../core/widgets/kit.dart';
 import '../../../core/widgets/period_picker.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../preferences/domain/preferences.dart';
 import '../../preferences/presentation/preferences_cubit.dart';
-import '../../transactions/domain/ledger.dart';
 import '../../transactions/domain/transaction.dart';
+import '../../transactions/domain/transaction_filter.dart';
 import '../../transactions/presentation/sync/sync_banner.dart';
 import '../../transactions/presentation/sync/sync_cubit.dart';
 import '../../transactions/presentation/transaction_tile.dart';
 import '../domain/get_dashboard.dart';
 import 'dashboard_bloc.dart';
-import 'evolution_chart.dart';
+import 'dashboard_hero.dart';
+import 'spending_card.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({
@@ -24,319 +27,254 @@ class DashboardPage extends StatelessWidget {
     required this.periods,
     required this.onOpenTransaction,
     required this.onOpenStatement,
-    required this.onOpenSettings,
+    required this.onOpenCrypto,
+    required this.onOpenProfile,
     super.key,
   });
 
   final Formatters formatters;
   final PeriodResolver periods;
   final ValueChanged<Transaction> onOpenTransaction;
-  final VoidCallback onOpenStatement;
-  final VoidCallback onOpenSettings;
+
+  /// Abre o extrato já filtrado.
+  final ValueChanged<TransactionFilter> onOpenStatement;
+  final VoidCallback onOpenCrypto;
+  final VoidCallback onOpenProfile;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('AdrianoBank'),
-      actions: [
-        IconButton(
-          tooltip: 'Configurações',
-          icon: const Icon(Icons.settings_outlined),
-          onPressed: onOpenSettings,
-        ),
-      ],
-    ),
-    body: RefreshIndicator(
-      onRefresh: () => context.read<SyncCubit>().refresh(),
-      child: BlocBuilder<DashboardBloc, DashboardState>(
-        builder: (context, state) => CustomScrollView(
-          key: const PageStorageKey('dashboard'),
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverToBoxAdapter(child: SyncBanner(formatters: formatters)),
-            ..._content(context, state),
-          ],
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: AppTheme.onHeroOverlay,
+    child: Scaffold(
+      body: RefreshIndicator(
+        color: context.colors.onAccent,
+        backgroundColor: context.colors.accent,
+        onRefresh: () => context.read<SyncCubit>().refresh(),
+        child: BlocBuilder<DashboardBloc, DashboardState>(
+          builder: (context, state) =>
+              BlocSelector<PreferencesCubit, Preferences, bool>(
+                selector: (preferences) => preferences.hideBalance,
+                builder: (context, hidden) => _content(context, state, hidden),
+              ),
         ),
       ),
     ),
   );
 
-  List<Widget> _content(BuildContext context, DashboardState state) {
+  Widget _content(BuildContext context, DashboardState state, bool hidden) {
     final data = state.data;
-    if (data == null) {
-      return [
+    return CustomScrollView(
+      key: const PageStorageKey('dashboard'),
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
         SliverToBoxAdapter(
-          child: BlocBuilder<SyncCubit, SyncState>(
-            builder: (context, sync) {
-              final failure = state.failure ?? sync.failure;
-              return failure == null || sync.isSyncing
-                  ? const SkeletonList()
-                  : MessageView.failure(
-                      failure,
-                      onRetry: () {
-                        context.read<DashboardBloc>().add(
-                          const DashboardRequested(),
-                        );
-                        context.read<SyncCubit>().refresh();
-                      },
-                    );
-            },
-          ),
-        ),
-      ];
-    }
-    return [
-      BlocSelector<PreferencesCubit, Preferences, bool>(
-        selector: (preferences) => preferences.hideBalance,
-        builder: (context, hidden) => SliverMainAxisGroup(
-          slivers: [
-            SliverToBoxAdapter(
-              child: _Header(
-                data: data,
-                state: state,
-                hidden: hidden,
-                formatters: formatters,
-                periods: periods,
-                onOpenStatement: onOpenStatement,
+          child: DashboardHero(
+            balance: data?.balance,
+            hidden: hidden,
+            formatters: formatters,
+            onOpenProfile: onOpenProfile,
+            onOpenPending: () => onOpenStatement(
+              const TransactionFilter(
+                types: {TransactionType.debit},
+                statuses: {TransactionStatus.pending},
               ),
             ),
-            if (data.recent.isEmpty)
-              const SliverToBoxAdapter(
-                child: MessageView(
-                  icon: Icons.receipt_long_outlined,
-                  title: 'Nenhuma transação ainda',
-                  message: 'Suas movimentações vão aparecer aqui.',
-                ),
-              )
-            else
-              SliverList.builder(
-                itemCount: data.recent.length,
-                itemBuilder: (context, index) => TransactionTile(
-                  key: ValueKey(data.recent[index].id),
-                  transaction: data.recent[index],
-                  formatters: formatters,
-                  hidden: hidden,
-                  showDate: true,
-                  onTap: () => onOpenTransaction(data.recent[index]),
-                ),
-              ),
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
-          ],
+          ),
         ),
-      ),
-    ];
+        SliverToBoxAdapter(child: SyncBanner(formatters: formatters)),
+        if (data == null)
+          SliverToBoxAdapter(child: _Unavailable(failure: state))
+        else
+          ..._sections(context, state, data, hidden),
+        const SliverToBoxAdapter(child: SizedBox(height: 32)),
+      ],
+    );
   }
-}
 
-class _Header extends StatelessWidget {
-  const _Header({
-    required this.data,
-    required this.state,
-    required this.hidden,
-    required this.formatters,
-    required this.periods,
-    required this.onOpenStatement,
-  });
-
-  final Dashboard data;
-  final DashboardState state;
-  final bool hidden;
-  final Formatters formatters;
-  final PeriodResolver periods;
-  final VoidCallback onOpenStatement;
-
-  @override
-  Widget build(BuildContext context) {
+  List<Widget> _sections(
+    BuildContext context,
+    DashboardState state,
+    Dashboard data,
+    bool hidden,
+  ) {
+    const gutter = EdgeInsets.symmetric(horizontal: AppTheme.gutter);
     final failure = state.failure;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (failure != null)
-          NoticeBanner(
-            icon: Icons.error_outline,
+    return [
+      if (failure != null)
+        SliverToBoxAdapter(
+          child: NoticeBanner(
+            icon: AppIcons.error,
             message: failureMessage(failure),
           ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        ),
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 20, 12, 24),
+          child: _Shortcuts(
+            onOpenStatement: onOpenStatement,
+            onOpenCrypto: onOpenCrypto,
+          ),
+        ),
+      ),
+      SliverToBoxAdapter(
+        child: PeriodPicker(
+          selected: state.period,
+          periods: periods,
+          formatters: formatters,
+          onChanged: (period) =>
+              context.read<DashboardBloc>().add(DashboardRequested(period)),
+        ),
+      ),
+      SliverPadding(
+        padding: gutter.copyWith(top: 12),
+        sliver: SliverToBoxAdapter(
+          child: FlowCard(
+            summary: data.summary,
+            formatters: formatters,
+            hidden: hidden,
+          ),
+        ),
+      ),
+      if (data.summary.byCategory.isNotEmpty)
+        SliverPadding(
+          padding: gutter.copyWith(top: 12),
+          sliver: SliverToBoxAdapter(
+            child: CategoryCard(
+              summary: data.summary,
+              formatters: formatters,
+              hidden: hidden,
+              onOpen: (category) => onOpenStatement(
+                TransactionFilter(
+                  types: const {TransactionType.debit},
+                  statuses: const {TransactionStatus.completed},
+                  categories: {category},
+                  period: state.period,
+                ),
+              ),
+            ),
+          ),
+        ),
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(20, 24, 12, 4),
+        sliver: SliverToBoxAdapter(
+          child: Row(
             children: [
-              _BalanceView(
-                balance: data.balance,
-                hidden: hidden,
-                formatters: formatters,
-              ),
-              const SizedBox(height: 24),
-              PeriodPicker(
-                selected: state.period,
-                periods: periods,
-                formatters: formatters,
-                onChanged: (period) => context.read<DashboardBloc>().add(
-                  DashboardRequested(period),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _Total(
-                    label: 'Entradas',
-                    icon: Icons.south_west,
-                    color: context.colors.income,
-                    value: data.summary.income,
-                    hidden: hidden,
-                    formatters: formatters,
-                  ),
-                  const SizedBox(width: 12),
-                  _Total(
-                    label: 'Saídas',
-                    icon: Icons.north_east,
-                    color: context.colors.expense,
-                    value: data.summary.expense,
-                    hidden: hidden,
-                    formatters: formatters,
-                  ),
-                ],
-              ),
-              const SizedBox(height: 20),
-              EvolutionChart(
-                summary: data.summary,
-                formatters: formatters,
-                hidden: hidden,
-              ),
-              const SizedBox(height: 24),
-              SizedBox(
-                width: double.infinity,
-                child: Wrap(
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        'Transações recentes',
-                        style: context.texts.titleMedium,
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: onOpenStatement,
-                      child: const Text('Ver extrato'),
-                    ),
-                  ],
-                ),
+              const Expanded(child: SectionTitle('Últimas transações')),
+              LinkButton(
+                label: 'Ver todas',
+                onTap: () => onOpenStatement(const TransactionFilter()),
               ),
             ],
           ),
         ),
-      ],
-    );
+      ),
+      if (data.recent.isEmpty)
+        const SliverToBoxAdapter(
+          child: MessageView(
+            icon: AppIcons.statement,
+            title: 'Nenhuma transação ainda',
+            message: 'Suas movimentações vão aparecer aqui.',
+          ),
+        )
+      else
+        SliverList.builder(
+          itemCount: data.recent.length,
+          itemBuilder: (context, index) {
+            final item = data.recent[index];
+            return TransactionTile(
+              key: ValueKey(item.id),
+              transaction: item,
+              formatters: formatters,
+              hidden: hidden,
+              dateLabel: formatters.shortDay(
+                periods.zone.dateOf(item.occurredAt),
+                periods.today,
+              ),
+              onTap: () => onOpenTransaction(item),
+            );
+          },
+        ),
+    ];
   }
 }
 
-class _BalanceView extends StatelessWidget {
-  const _BalanceView({
-    required this.balance,
-    required this.hidden,
-    required this.formatters,
-  });
+class _Unavailable extends StatelessWidget {
+  const _Unavailable({required this.failure});
 
-  final Balance balance;
-  final bool hidden;
-  final Formatters formatters;
+  final DashboardState failure;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Row(
-        children: [
-          Expanded(
-            child: Text(
-              'Saldo disponível',
-              style: context.texts.bodyMedium?.copyWith(
-                color: context.colors.muted,
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: hidden ? 'Exibir valores' : 'Ocultar valores',
-            icon: Icon(
-              hidden
-                  ? Icons.visibility_off_outlined
-                  : Icons.visibility_outlined,
-            ),
-            onPressed: context.read<PreferencesCubit>().toggleBalance,
-          ),
-        ],
-      ),
-      FittedBox(
-        fit: BoxFit.scaleDown,
-        child: PrivateText(
-          key: const Key('balance'),
-          formatters.money(balance.available),
-          hidden: hidden,
-          style: context.texts.displaySmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-      if (!balance.reserved.isZero)
-        PrivateText(
-          'Já descontados ${formatters.money(balance.reserved)} '
-          'de saídas pendentes',
-          hidden: hidden,
-          style: context.texts.bodySmall?.copyWith(color: context.colors.muted),
-        ),
-    ],
+  Widget build(BuildContext context) => BlocBuilder<SyncCubit, SyncState>(
+    builder: (context, sync) {
+      final error = failure.failure ?? sync.failure;
+      return error == null || sync.isSyncing
+          ? const SkeletonList()
+          : MessageView.failure(
+              error,
+              onRetry: () {
+                context.read<DashboardBloc>().add(const DashboardRequested());
+                context.read<SyncCubit>().refresh();
+              },
+            );
+    },
   );
 }
 
-class _Total extends StatelessWidget {
-  const _Total({
-    required this.label,
-    required this.icon,
-    required this.color,
-    required this.value,
-    required this.hidden,
-    required this.formatters,
-  });
+/// Atalhos: cada um leva a uma lista já filtrada.
+class _Shortcuts extends StatelessWidget {
+  const _Shortcuts({required this.onOpenStatement, required this.onOpenCrypto});
 
-  final String label;
-  final IconData icon;
-  final Color color;
-  final Money value;
-  final bool hidden;
-  final Formatters formatters;
+  final ValueChanged<TransactionFilter> onOpenStatement;
+  final VoidCallback onOpenCrypto;
 
   @override
-  Widget build(BuildContext context) => Expanded(
-    child: MergeSemantics(
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: context.theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(AppTheme.radius),
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _item(
+        context,
+        AppIcons.income,
+        'Recebidos',
+        () => onOpenStatement(
+          const TransactionFilter(types: {TransactionType.credit}),
         ),
+      ),
+      _item(
+        context,
+        AppIcons.expense,
+        'Enviados',
+        () => onOpenStatement(
+          const TransactionFilter(types: {TransactionType.debit}),
+        ),
+      ),
+      _item(
+        context,
+        AppIcons.pending,
+        'Pendentes',
+        () => onOpenStatement(
+          const TransactionFilter(statuses: {TransactionStatus.pending}),
+        ),
+      ),
+      _item(context, AppIcons.crypto, 'Minha cripto', onOpenCrypto),
+    ],
+  );
+
+  Widget _item(
+    BuildContext context,
+    IconData icon,
+    String label,
+    VoidCallback onTap,
+  ) => Expanded(
+    child: Pressable(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(icon, size: 16, color: color),
-                const SizedBox(width: 6),
-                Flexible(child: Text(label, style: context.texts.bodySmall)),
-              ],
-            ),
-            const SizedBox(height: 4),
+            IconTile(icon: icon, size: 58),
+            const SizedBox(height: 8),
             FittedBox(
               fit: BoxFit.scaleDown,
-              child: PrivateText(
-                formatters.money(value),
-                hidden: hidden,
-                style: context.texts.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+              child: Text(label, style: context.texts.labelSmall),
             ),
           ],
         ),

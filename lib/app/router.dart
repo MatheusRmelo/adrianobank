@@ -10,6 +10,7 @@ import '../core/config/env.dart';
 import '../core/format/formatters.dart';
 import '../core/network/mock_scenario.dart';
 import '../core/time/period.dart';
+import '../core/widgets/app_icons.dart';
 import '../core/widgets/state_views.dart';
 import '../features/dashboard/presentation/dashboard_bloc.dart';
 import '../features/dashboard/presentation/dashboard_page.dart';
@@ -17,23 +18,28 @@ import '../features/market/domain/market.dart';
 import '../features/market/presentation/asset_detail_page.dart';
 import '../features/market/presentation/market_cubit.dart';
 import '../features/market/presentation/market_page.dart';
-import '../features/preferences/presentation/settings_sheet.dart';
+import '../features/onboarding/presentation/onboarding_page.dart';
+import '../features/preferences/presentation/preferences_cubit.dart';
+import '../features/preferences/presentation/profile_page.dart';
 import '../features/transactions/domain/transaction.dart';
+import '../features/transactions/domain/transaction_filter.dart';
 import '../features/transactions/presentation/detail/transaction_detail_cubit.dart';
 import '../features/transactions/presentation/detail/transaction_detail_page.dart';
 import '../features/transactions/presentation/statement/statement_bloc.dart';
 import '../features/transactions/presentation/statement/statement_page.dart';
-import '../features/transactions/presentation/sync/sync_cubit.dart';
+import 'shell.dart';
 
 abstract final class Routes {
+  static const onboarding = 'onboarding';
   static const dashboard = 'dashboard';
   static const statement = 'statement';
   static const transaction = 'transaction-detail';
   static const market = 'market';
   static const asset = 'asset-detail';
+  static const profile = 'profile';
 }
 
-GoRouter buildRouter(GetIt di) {
+GoRouter buildRouter(GetIt di, PreferencesCubit preferences) {
   final root = GlobalKey<NavigatorState>();
   final formatters = di<Formatters>();
   final periods = di<PeriodResolver>();
@@ -43,12 +49,28 @@ GoRouter buildRouter(GetIt di) {
     context.pushNamed(Routes.transaction, pathParameters: {'id': item.id}),
   );
 
+  void openStatement(BuildContext context, TransactionFilter filter) {
+    context.read<StatementBloc>().add(StatementFilterReplaced(filter));
+    context.goNamed(Routes.statement);
+  }
+
+  /// Na primeira vez entra no app; ao rever, volta para onde estava.
+  void leaveOnboarding(BuildContext context) {
+    preferences.completeOnboarding();
+    context.canPop() ? context.pop() : context.goNamed(Routes.dashboard);
+  }
+
   return GoRouter(
     navigatorKey: root,
+    redirect: (context, state) =>
+        preferences.state.onboardingDone ||
+            state.matchedLocation == '/boas-vindas'
+        ? null
+        : '/boas-vindas',
     errorBuilder: (context, _) => Scaffold(
       body: Center(
         child: MessageView(
-          icon: Icons.explore_off_outlined,
+          icon: AppIcons.lost,
           title: 'Página não encontrada',
           actionLabel: 'Ir para o início',
           onAction: () => context.goNamed(Routes.dashboard),
@@ -56,8 +78,28 @@ GoRouter buildRouter(GetIt di) {
       ),
     ),
     routes: [
+      GoRoute(
+        path: '/boas-vindas',
+        name: Routes.onboarding,
+        builder: (context, state) => OnboardingPage(
+          onSkip: () => leaveOnboarding(context),
+          onChoose: (hide) {
+            preferences.setHideBalance(hide: hide);
+            leaveOnboarding(context);
+          },
+        ),
+      ),
+      GoRoute(
+        path: '/perfil',
+        name: Routes.profile,
+        builder: (context, state) => ProfilePage(
+          formatters: formatters,
+          mock: di<Env>().isDev ? di<MockController>() : null,
+          onOpenTutorial: () => unawaited(context.pushNamed(Routes.onboarding)),
+        ),
+      ),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => _Shell(shell),
+        builder: (context, state, shell) => AppShell(shell),
         branches: [
           StatefulShellBranch(
             routes: [
@@ -66,15 +108,14 @@ GoRouter buildRouter(GetIt di) {
                 name: Routes.dashboard,
                 builder: (context, state) => BlocProvider(
                   create: (_) => di<DashboardBloc>(),
-                  child: Builder(
-                    builder: (context) => DashboardPage(
-                      formatters: formatters,
-                      periods: periods,
-                      onOpenTransaction: (item) =>
-                          openTransaction(context, item),
-                      onOpenStatement: () => context.goNamed(Routes.statement),
-                      onOpenSettings: () => _openSettings(context, di),
-                    ),
+                  child: DashboardPage(
+                    formatters: formatters,
+                    periods: periods,
+                    onOpenTransaction: (item) => openTransaction(context, item),
+                    onOpenStatement: (filter) => openStatement(context, filter),
+                    onOpenCrypto: () => context.goNamed(Routes.market),
+                    onOpenProfile: () =>
+                        unawaited(context.pushNamed(Routes.profile)),
                   ),
                 ),
               ),
@@ -85,13 +126,10 @@ GoRouter buildRouter(GetIt di) {
               GoRoute(
                 path: '/extrato',
                 name: Routes.statement,
-                builder: (context, state) => BlocProvider(
-                  create: (_) => di<StatementBloc>(),
-                  child: StatementPage(
-                    formatters: formatters,
-                    periods: periods,
-                    onOpenTransaction: (item) => openTransaction(context, item),
-                  ),
+                builder: (context, state) => StatementPage(
+                  formatters: formatters,
+                  periods: periods,
+                  onOpenTransaction: (item) => openTransaction(context, item),
                 ),
                 routes: [
                   GoRoute(
@@ -102,7 +140,13 @@ GoRouter buildRouter(GetIt di) {
                       create: (_) => di<TransactionDetailCubit>(
                         param1: state.pathParameters['id'] ?? '',
                       ),
-                      child: TransactionDetailPage(formatters: formatters),
+                      child: TransactionDetailPage(
+                        formatters: formatters,
+                        onOpenSimilar: (item) => openStatement(
+                          context,
+                          TransactionFilter(query: item.description),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -126,6 +170,12 @@ GoRouter buildRouter(GetIt di) {
                       context.pushNamed(
                         Routes.asset,
                         pathParameters: {'id': asset.id},
+                      ),
+                    ),
+                    onOpenTrades: () => openStatement(
+                      context,
+                      const TransactionFilter(
+                        categories: {TransactionCategory.crypto},
                       ),
                     ),
                     onOpenAttribution: () => unawaited(_openCoinGecko()),
@@ -177,52 +227,4 @@ Future<void> _openCoinGecko() async {
   } on Exception {
     // Sem navegador disponível: o crédito continua visível na tela.
   }
-}
-
-void _openSettings(BuildContext context, GetIt di) {
-  final sync = context.read<SyncCubit>();
-  unawaited(
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => SettingsSheet(
-        mock: di<Env>().isDev ? di<MockController>() : null,
-        onScenarioChanged: () => unawaited(sync.refresh()),
-      ),
-    ),
-  );
-}
-
-class _Shell extends StatelessWidget {
-  const _Shell(this.shell);
-
-  final StatefulNavigationShell shell;
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    body: shell,
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: shell.currentIndex,
-      onDestinationSelected: shell.goBranch,
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home),
-          label: 'Início',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.receipt_long_outlined),
-          selectedIcon: Icon(Icons.receipt_long),
-          label: 'Extrato',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.currency_bitcoin),
-          label: 'Cripto',
-        ),
-      ],
-    ),
-  );
 }

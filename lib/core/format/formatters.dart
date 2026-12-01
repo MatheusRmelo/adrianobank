@@ -38,14 +38,29 @@ class Formatters {
   String shortDate(CalendarDate date) =>
       DateFormat('dd/MM', _locale).format(_wall(date));
 
+  String shortDay(CalendarDate date, CalendarDate today) =>
+      switch (today.differenceInDays(date)) {
+        0 => 'Hoje',
+        1 => 'Ontem',
+        _ => shortDate(date),
+      };
+
+  String monthYear(CalendarDate date) =>
+      capitalize(DateFormat("MMMM 'de' yyyy", _locale).format(_wall(date)));
+
+  static String capitalize(String text) =>
+      text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+
   String dayHeader(CalendarDate date, CalendarDate today) => switch (today
       .differenceInDays(date)) {
     0 => 'Hoje',
     1 => 'Ontem',
-    _ => DateFormat(
-      date.year == today.year ? "EEEE, d 'de' MMMM" : "d 'de' MMMM 'de' yyyy",
-      _locale,
-    ).format(_wall(date)),
+    _ => capitalize(
+      DateFormat(
+        date.year == today.year ? "EEEE, d 'de' MMMM" : "d 'de' MMMM 'de' yyyy",
+        _locale,
+      ).format(_wall(date)),
+    ),
   };
 
   String time(DateTime utc) =>

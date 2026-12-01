@@ -7,6 +7,7 @@ import 'package:adrianobank/core/database/app_database.dart';
 import 'package:adrianobank/core/network/connectivity.dart';
 import 'package:adrianobank/core/network/mock_scenario.dart';
 import 'package:adrianobank/core/time/clock.dart';
+import 'package:adrianobank/core/widgets/kit.dart';
 import 'package:adrianobank/features/preferences/data/shared_preferences_repository.dart';
 import 'package:adrianobank/features/transactions/presentation/transaction_tile.dart';
 import 'package:drift/native.dart';
@@ -46,8 +47,9 @@ void main() {
     WidgetTester tester, {
     _Network? network,
     AppDatabase? existing,
+    bool tutorial = false,
   }) async {
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues({'onboarding_done': !tutorial});
     await initializeDateFormatting('pt_BR');
     final database = existing ?? AppDatabase(NativeDatabase.memory());
     final dependencies = buildDependencies(
@@ -106,13 +108,13 @@ void main() {
     await settle(tester);
     expect(textOf(tester, balance), shown);
 
-    await tester.tap(find.byIcon(Icons.receipt_long_outlined));
+    await tester.tap(find.text('Extrato'));
     await waitFor(tester, find.byKey(const Key('filters')));
     await waitFor(tester, find.byType(TransactionTile));
 
     await tester.tap(find.byKey(const Key('filters')));
     await settle(tester);
-    await tester.tap(find.widgetWithText(FilterChip, 'Saída'));
+    await tester.tap(find.widgetWithText(AppChip, 'Saída'));
     await tester.pump();
     await tester.ensureVisible(find.text('Aplicar filtros'));
     await settle(tester);
@@ -150,7 +152,7 @@ void main() {
     final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
     expect(clipboard?.text, item.id);
 
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.byTooltip('Voltar'));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
     expect(offset(), before);
@@ -206,5 +208,49 @@ void main() {
     network.online = true;
     await tester.tap(find.text('Tentar novamente'));
     await waitFor(tester, find.byKey(const Key('balance')));
+  });
+
+  testWidgets('tutorial aparece uma vez, aplica a escolha e pode ser revisto', (
+    tester,
+  ) async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    await start(tester, existing: database, tutorial: true);
+    for (var i = 0; i < 3; i++) {
+      await waitFor(tester, find.text('Continuar'));
+      await tester.tap(find.text('Continuar'));
+      await settle(tester);
+    }
+    await tester.tap(find.text('Começar com valores ocultos'));
+    await waitFor(tester, find.byTooltip('Exibir valores'));
+
+    final store = await SharedPreferences.getInstance();
+    expect(store.getBool('onboarding_done'), isTrue);
+
+    await tester.tap(find.byTooltip('Perfil e ajustes'));
+    await waitFor(tester, find.text('Rever o tutorial'));
+    await settle(tester);
+    await tester.tap(find.text('Rever o tutorial'));
+    await waitFor(tester, find.text('Pular'));
+    await settle(tester);
+    await tester.tap(find.text('Pular'));
+    await settle(tester);
+    expect(find.text('Rever o tutorial'), findsOneWidget);
+  });
+
+  testWidgets('atalho de categoria abre o extrato filtrado', (tester) async {
+    await start(tester);
+    final category = find.text('Alimentação');
+    await waitFor(tester, find.byKey(const Key('balance')));
+    await tester.dragUntilVisible(
+      category,
+      find.byKey(const PageStorageKey('dashboard')),
+      const Offset(0, -150),
+    );
+    await settle(tester);
+    await tester.tap(category.first);
+    await waitFor(tester, find.byType(TransactionTile));
+    await settle(tester);
+    expect(find.textContaining('Alimentação ·'), findsWidgets);
   });
 }

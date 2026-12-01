@@ -8,10 +8,12 @@ import 'package:adrianobank/features/preferences/domain/preferences.dart';
 import 'package:adrianobank/features/transactions/domain/ledger.dart';
 import 'package:adrianobank/features/transactions/domain/ledger_calculator.dart';
 import 'package:adrianobank/features/transactions/domain/transaction.dart';
+import 'package:adrianobank/features/transactions/domain/transaction_filter.dart';
 import 'package:adrianobank/features/transactions/presentation/sync/sync_cubit.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../helpers/fakes.dart';
@@ -42,7 +44,8 @@ void main() {
     Preferences preferences = const Preferences(),
     bool dark = false,
     double textScale = 1,
-    ValueChanged2<Transaction>? onOpen,
+    void Function(Transaction)? onOpen,
+    void Function(TransactionFilter)? onStatement,
   }) async {
     final bloc = _Bloc();
     when(() => bloc.state).thenReturn(state);
@@ -52,8 +55,9 @@ void main() {
         formatters: formatters,
         periods: periods,
         onOpenTransaction: onOpen ?? (_) {},
-        onOpenStatement: () {},
-        onOpenSettings: () {},
+        onOpenStatement: onStatement ?? (_) {},
+        onOpenCrypto: () {},
+        onOpenProfile: () {},
       ),
       sync: syncWith(sync ?? SyncState(meta: testMeta)),
       blocs: [BlocProvider<DashboardBloc>.value(value: bloc)],
@@ -95,15 +99,20 @@ void main() {
   testWidgets('vazio', (tester) async {
     usePhone(tester);
     await pump(tester, DashboardState(data: data(recent: const [])));
-    await tester.scrollUntilVisible(find.text('Nenhuma transação ainda'), 100);
+    await tester.scrollUntilVisible(
+      find.text('Nenhuma transação ainda'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Nenhuma transação ainda'), findsOneWidget);
   });
 
   testWidgets('mostra saldo, reserva e totais', (tester) async {
     await pump(tester, DashboardState(data: data()));
     expect(find.text('R\$ 5.000,50'), findsOneWidget);
-    expect(find.textContaining('R\$ 10,00'), findsOneWidget);
-    expect(find.text('R\$ 1.234,56'), findsOneWidget);
+    expect(find.textContaining('R\$ 10,00 já reservados'), findsOneWidget);
+    // Total de saídas, categoria e a própria transação coincidem.
+    expect(find.text('R\$ 1.234,56'), findsWidgets);
   });
 
   testWidgets('ocultar esconde valores, inclusive do leitor de tela', (
@@ -167,14 +176,70 @@ void main() {
       DashboardState(data: data()),
       onOpen: (item) => opened = item,
     );
-    await tester.scrollUntilVisible(find.text('Padaria'), 100);
+    await tester.scrollUntilVisible(
+      find.text('Padaria'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.text('Padaria'));
+    await tester.pump();
     await tester.tap(find.text('Padaria'));
     expect(opened?.id, 'tx-1');
+  });
+
+  group('atalhos abrem o extrato filtrado:', () {
+    for (final (label, filter) in const [
+      (
+        'R\$ 10,00 já reservados',
+        TransactionFilter(
+          types: {TransactionType.debit},
+          statuses: {TransactionStatus.pending},
+        ),
+      ),
+      ('Recebidos', TransactionFilter(types: {TransactionType.credit})),
+      ('Enviados', TransactionFilter(types: {TransactionType.debit})),
+      ('Pendentes', TransactionFilter(statuses: {TransactionStatus.pending})),
+      (
+        'Alimentação',
+        TransactionFilter(
+          types: {TransactionType.debit},
+          statuses: {TransactionStatus.completed},
+          categories: {TransactionCategory.food},
+          period: LastDays(7),
+        ),
+      ),
+      ('Ver todas', TransactionFilter()),
+    ]) {
+      testWidgets(label, (tester) async {
+        TransactionFilter? opened;
+        await pump(
+          tester,
+          DashboardState(data: data()),
+          onStatement: (value) => opened = value,
+        );
+        await tester.scrollUntilVisible(
+          find.text(label),
+          100,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.ensureVisible(find.text(label));
+        await tester.pump();
+        await tester.tap(find.text(label));
+        expect(opened, filter);
+      });
+    }
+  });
+
+  testWidgets('sem gastos não mostra o cartão de categorias', (tester) async {
+    await pump(tester, DashboardState(data: data(recent: const [])));
+    expect(find.text('Para onde foi seu dinheiro'), findsNothing);
   });
 
   testWidgets('tocar no gráfico mostra os valores do dia', (tester) async {
     await pump(tester, DashboardState(data: data()));
     final chart = find.bySemanticsLabel(RegExp('Gráfico de evolução'));
+    await tester.ensureVisible(chart);
+    await tester.pump();
     final box = tester.getRect(chart);
     await tester.tapAt(Offset(box.right - 4, box.center.dy));
     await tester.pump();
@@ -198,9 +263,11 @@ void main() {
   testWidgets('fonte a 200% não estoura o layout', (tester) async {
     usePhone(tester);
     await pump(tester, DashboardState(data: data()), textScale: 2);
-    await tester.scrollUntilVisible(find.text('Padaria'), 200);
+    await tester.scrollUntilVisible(
+      find.text('Padaria'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(tester.takeException(), isNull);
   });
 }
-
-typedef ValueChanged2<T> = void Function(T value);

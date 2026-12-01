@@ -8,7 +8,12 @@ import 'package:adrianobank/features/market/domain/market.dart';
 import 'package:adrianobank/features/market/presentation/asset_detail_page.dart';
 import 'package:adrianobank/features/market/presentation/market_cubit.dart';
 import 'package:adrianobank/features/market/presentation/market_page.dart';
-import 'package:adrianobank/features/preferences/presentation/settings_sheet.dart';
+import 'package:adrianobank/features/onboarding/presentation/onboarding_page.dart';
+import 'package:adrianobank/features/preferences/domain/preferences.dart';
+import 'package:adrianobank/features/preferences/presentation/preferences_cubit.dart';
+import 'package:adrianobank/features/preferences/presentation/profile_page.dart';
+import 'package:adrianobank/features/transactions/presentation/sync/sync_cubit.dart';
+import 'package:adrianobank/features/transactions/presentation/transaction_labels.dart';
 import 'package:adrianobank/features/transactions/domain/transaction.dart';
 import 'package:adrianobank/features/transactions/presentation/detail/transaction_detail_cubit.dart';
 import 'package:adrianobank/features/transactions/presentation/detail/transaction_detail_page.dart';
@@ -34,6 +39,7 @@ class _History extends MockCubit<AssetHistoryState>
 void main() {
   group('detalhes', () {
     late _Detail cubit;
+    Transaction? similar;
 
     Future<void> pump(
       WidgetTester tester,
@@ -44,7 +50,10 @@ void main() {
       when(() => cubit.state).thenReturn(state);
       return pumpPage(
         tester,
-        const TransactionDetailPage(formatters: formatters),
+        TransactionDetailPage(
+          formatters: formatters,
+          onOpenSimilar: (item) => similar = item,
+        ),
         blocs: [BlocProvider<TransactionDetailCubit>.value(value: cubit)],
         textScale: textScale,
       );
@@ -119,6 +128,20 @@ void main() {
       await tester.pump();
       expect(copied, 'tx-9');
       expect(find.text('Identificador copiado'), findsOneWidget);
+      expect(find.text('O valor saiu do seu saldo.'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Copiar comprovante'));
+      await tester.tap(find.text('Copiar comprovante'));
+      await tester.pump();
+      expect(copied, contains('- R\$ 330,00'));
+      expect(copied, contains('Identificador: tx-9'));
+
+      await tester.ensureVisible(find.text('Ver transações parecidas'));
+      await tester.tap(find.text('Ver transações parecidas'));
+      expect(similar?.id, 'tx-9');
+      // Deixa os avisos terminarem.
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+      expect(find.text('Comprovante copiado'), findsNothing);
     });
 
     testWidgets('fonte a 200%', (tester) async {
@@ -155,6 +178,7 @@ void main() {
         MarketPage(
           formatters: formatters,
           onOpenAsset: (_) {},
+          onOpenTrades: () {},
           onOpenAttribution: () {},
         ),
         blocs: [BlocProvider<MarketCubit>.value(value: cubit)],
@@ -280,21 +304,141 @@ void main() {
     });
   });
 
-  testWidgets('cenário simulado só aparece em dev', (tester) async {
-    await pumpPage(tester, const Scaffold(body: SettingsSheet()));
-    expect(find.textContaining('Cenário'), findsNothing);
+  group('perfil', () {
+    Widget page({MockController? mock}) =>
+        ProfilePage(formatters: formatters, onOpenTutorial: () {}, mock: mock);
 
-    final mock = MockController();
-    var changes = 0;
-    await pumpPage(
+    testWidgets('cenário simulado só aparece em dev', (tester) async {
+      await pumpPage(tester, page());
+      expect(find.textContaining('Cenário'), findsNothing);
+
+      final mock = MockController();
+      final sync = syncWith(const SyncState());
+      await pumpPage(tester, page(mock: mock), sync: sync);
+      await tester.scrollUntilVisible(find.text('Offline'), 100);
+      await tester.ensureVisible(find.text('Offline'));
+      await tester.pump();
+      await tester.tap(find.text('Offline'));
+      expect(mock.scenario, MockScenario.offline);
+      verify(sync.refresh).called(1);
+    });
+
+    testWidgets('altera privacidade e tema', (tester) async {
+      await pumpPage(tester, page());
+      final context = tester.element(find.byType(ProfilePage));
+      final cubit = context.read<PreferencesCubit>();
+      await tester.tap(find.text('Ocultar valores'));
+      await tester.tap(find.text('Escuro'));
+      await tester.pump();
+      expect(cubit.state.hideBalance, isTrue);
+      expect(cubit.state.theme, AppThemeMode.dark);
+    });
+
+    for (final dark in [false, true]) {
+      testWidgets('acessibilidade (escuro: $dark)', (tester) async {
+        usePhone(tester);
+        final handle = tester.ensureSemantics();
+        await pumpPage(tester, page(mock: MockController()), dark: dark);
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        handle.dispose();
+      });
+    }
+
+    testWidgets('fonte a 200%', (tester) async {
+      usePhone(tester);
+      await pumpPage(tester, page(mock: MockController()), textScale: 2);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('tutorial', () {
+    Future<void> pump(
+      WidgetTester tester, {
+      void Function(bool)? onChoose,
+      VoidCallback? onSkip,
+      double textScale = 1,
+    }) => pumpPage(
       tester,
-      Scaffold(
-        body: SettingsSheet(mock: mock, onScenarioChanged: () => changes++),
-      ),
+      OnboardingPage(onChoose: onChoose ?? (_) {}, onSkip: onSkip ?? () {}),
+      textScale: textScale,
     );
-    await tester.tap(find.text('Offline'));
-    expect(mock.scenario, MockScenario.offline);
-    expect(changes, 1);
+
+    Future<void> next(WidgetTester tester) async {
+      await tester.tap(find.text('Continuar'));
+      await tester.pumpAndSettle();
+    }
+
+    for (final (label, hide) in [
+      ('Mostrar meus valores', false),
+      ('Começar com valores ocultos', true),
+    ]) {
+      testWidgets('quatro passos até "$label"', (tester) async {
+        usePhone(tester);
+        bool? chosen;
+        await pump(tester, onChoose: (value) => chosen = value);
+        for (var i = 0; i < 3; i++) {
+          await next(tester);
+        }
+        expect(find.text('Continuar'), findsNothing);
+        await tester.tap(find.text(label));
+        expect(chosen, hide);
+      });
+    }
+
+    testWidgets('pode ser pulado', (tester) async {
+      var skipped = 0;
+      await pump(tester, onSkip: () => skipped++);
+      await tester.tap(find.text('Pular'));
+      expect(skipped, 1);
+    });
+
+    testWidgets('volta um passo pelo botão e pelo sistema', (tester) async {
+      usePhone(tester);
+      await pump(tester);
+      await next(tester);
+      await next(tester);
+      expect(find.text('Cripto fica à parte'), findsOneWidget);
+      await tester.tap(find.byTooltip('Passo anterior'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ache qualquer transação'), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Seu dinheiro, sem conta de cabeça'), findsOneWidget);
+    });
+
+    testWidgets('acessibilidade e fonte a 200% em todos os passos', (
+      tester,
+    ) async {
+      usePhone(tester);
+      final handle = tester.ensureSemantics();
+      await pump(tester);
+      for (var i = 0; i < 4; i++) {
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        if (i < 3) await next(tester);
+      }
+      handle.dispose();
+      await tester.pumpWidget(const SizedBox());
+      await pump(tester, textScale: 2);
+      for (var i = 0; i < 4; i++) {
+        expect(tester.takeException(), isNull);
+        if (i < 3) await next(tester);
+      }
+    });
+  });
+
+  test('todo status tem explicação do efeito no saldo', () {
+    for (final status in TransactionStatus.values) {
+      for (final type in TransactionType.values) {
+        expect(
+          statusExplanation(tx(status: status, type: type)),
+          contains('saldo'),
+        );
+      }
+    }
   });
 
   testWidgets('ambiente inválido mostra tela de erro', (tester) async {

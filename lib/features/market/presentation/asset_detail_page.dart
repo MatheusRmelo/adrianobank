@@ -3,7 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/formatters.dart';
 import '../../../core/money/money.dart';
+import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/app_theme.dart';
+import '../../../core/widgets/kit.dart';
 import '../../../core/widgets/state_views.dart';
 import '../domain/market.dart';
 import 'market_cubit.dart';
@@ -20,22 +22,28 @@ class AssetDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(asset.label)),
-    body: BlocBuilder<AssetHistoryCubit, AssetHistoryState>(
-      builder: (context, state) {
-        final history = state.history;
-        final failure = state.failure;
-        return SingleChildScrollView(
-          child: history != null
-              ? _History(history: history, formatters: formatters)
-              : failure != null
-              ? MessageView.failure(
-                  failure,
-                  onRetry: context.read<AssetHistoryCubit>().load,
-                )
-              : const SkeletonList(count: 3),
-        );
-      },
+    body: Column(
+      children: [
+        PageHeader(title: '${asset.label} · ${asset.symbol}'),
+        Expanded(
+          child: BlocBuilder<AssetHistoryCubit, AssetHistoryState>(
+            builder: (context, state) {
+              final history = state.history;
+              final failure = state.failure;
+              return SingleChildScrollView(
+                child: history != null
+                    ? _History(history: history, formatters: formatters)
+                    : failure != null
+                    ? MessageView.failure(
+                        failure,
+                        onRetry: context.read<AssetHistoryCubit>().load,
+                      )
+                    : const SkeletonList(count: 3),
+              );
+            },
+          ),
+        ),
+      ],
     ),
   );
 }
@@ -69,7 +77,7 @@ class _HistoryState extends State<_History> {
       children: [
         if (widget.history.isStale)
           NoticeBanner(
-            icon: Icons.cloud_off_outlined,
+            icon: AppIcons.offline,
             message:
                 'Histórico de ${formatters.dateTime(widget.history.fetchedAt)}; '
                 'pode estar desatualizado.',
@@ -168,7 +176,7 @@ class _LinePainter extends CustomPainter {
       Paint()
         ..color = color
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
+        ..strokeWidth = 2.5
         ..strokeJoin = StrokeJoin.round,
     );
 

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/formatters.dart';
 import '../../../core/widgets/app_theme.dart';
+import '../../../core/widgets/kit.dart';
 import '../../../core/widgets/state_views.dart';
 import '../domain/transaction.dart';
 import 'transaction_labels.dart';
@@ -12,7 +13,7 @@ class TransactionTile extends StatelessWidget {
     required this.formatters,
     required this.onTap,
     this.hidden = false,
-    this.showDate = false,
+    this.dateLabel,
     super.key,
   });
 
@@ -20,77 +21,128 @@ class TransactionTile extends StatelessWidget {
   final Formatters formatters;
   final VoidCallback onTap;
   final bool hidden;
-  final bool showDate;
+
+  /// Dia, quando a lista não é agrupada por data.
+  final String? dateLabel;
 
   @override
   Widget build(BuildContext context) {
     final tx = transaction;
+    final colors = context.colors;
     final isCredit = tx.type == TransactionType.credit;
-    final color = isCredit ? context.colors.income : context.colors.expense;
-    final inactive = tx.status.isVoid;
-    final when = showDate
-        ? formatters.dateTime(tx.occurredAt)
-        : formatters.time(tx.occurredAt);
+    final day = dateLabel;
 
-    return MergeSemantics(
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          child: Row(
-            children: [
-              CircleAvatar(
-                backgroundColor:
-                    context.theme.colorScheme.surfaceContainerHighest,
-                child: Icon(tx.type.icon, color: color, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      tx.description,
-                      style: context.texts.bodyLarge,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${tx.type.label} · ${tx.status.label} · $when',
-                      style: context.texts.bodySmall?.copyWith(
-                        color: context.colors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              Flexible(
-                flex: 0,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: MediaQuery.sizeOf(context).width * 0.4,
-                  ),
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: PrivateText(
-                      formatters.signedMoney(tx.amount, isCredit: isCredit),
-                      hidden: hidden,
-                      style: context.texts.bodyLarge?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: inactive ? context.colors.muted : color,
-                        decoration: inactive && !hidden
-                            ? TextDecoration.lineThrough
-                            : null,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+    return Pressable(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTheme.gutter,
+          vertical: 12,
         ),
+        child: Row(
+          children: [
+            _Avatar(transaction: tx),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    tx.description,
+                    style: context.texts.bodyLarge,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    [
+                      tx.status.label,
+                      ?day,
+                      formatters.time(tx.occurredAt),
+                    ].join(' · '),
+                    // Ícone e sinal mostram a direção; aqui ela é falada.
+                    semanticsLabel: [
+                      tx.type.label,
+                      tx.status.label,
+                      ?day,
+                      formatters.time(tx.occurredAt),
+                    ].join(', '),
+                    style: context.texts.bodySmall?.copyWith(
+                      color: colors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: MediaQuery.sizeOf(context).width * 0.36,
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: PrivateText(
+                  formatters.signedMoney(tx.amount, isCredit: isCredit),
+                  hidden: hidden,
+                  style: context.texts.bodyLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: tx.status.isVoid
+                        ? colors.muted
+                        : isCredit
+                        ? colors.income
+                        : colors.text,
+                    decoration: tx.status.isVoid && !hidden
+                        ? TextDecoration.lineThrough
+                        : null,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Categoria, com selo da direção do dinheiro.
+class _Avatar extends StatelessWidget {
+  const _Avatar({required this.transaction});
+
+  final Transaction transaction;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isCredit = transaction.type == TransactionType.credit;
+    return SizedBox.square(
+      dimension: 50,
+      child: Stack(
+        children: [
+          IconTile(
+            icon: transaction.category.icon,
+            background: isCredit ? colors.incomeSurface : colors.surface,
+            foreground: isCredit ? colors.income : colors.text,
+          ),
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              width: 21,
+              height: 21,
+              decoration: BoxDecoration(
+                color: isCredit ? colors.income : colors.muted,
+                shape: BoxShape.circle,
+                border: Border.all(color: colors.background, width: 2),
+              ),
+              child: Icon(
+                transaction.type.icon,
+                size: 12,
+                color: colors.background,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

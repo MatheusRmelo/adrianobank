@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/format/formatters.dart';
+import '../../../../core/widgets/app_icons.dart';
 import '../../../../core/widgets/state_views.dart';
 import 'sync_cubit.dart';
 
@@ -20,7 +21,7 @@ class SyncBanner extends StatelessWidget {
       final when = formatters.dateTime(meta.syncedAt);
       if (!state.isOnline) {
         return NoticeBanner(
-          icon: Icons.cloud_off_outlined,
+          icon: AppIcons.offline,
           message:
               'Sem conexão. Os dados são de $when e podem estar '
               'desatualizados.',
@@ -28,7 +29,7 @@ class SyncBanner extends StatelessWidget {
       }
       if (failure != null) {
         return NoticeBanner(
-          icon: Icons.sync_problem,
+          icon: AppIcons.refresh,
           message:
               '${failureMessage(failure)} Os dados são de $when e podem '
               'estar desatualizados.',
@@ -36,7 +37,7 @@ class SyncBanner extends StatelessWidget {
       }
       if (meta.isIncomplete) {
         return NoticeBanner(
-          icon: Icons.warning_amber,
+          icon: AppIcons.warning,
           message:
               'Parte das transações não pôde ser lida '
               '(${meta.inconsistentItems}). Saldo e totais podem estar '

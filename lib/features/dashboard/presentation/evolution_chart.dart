@@ -50,15 +50,6 @@ class _EvolutionChartState extends State<EvolutionChart> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Wrap(
-          spacing: 16,
-          runSpacing: 4,
-          children: [
-            _Legend(color: colors.chartIncome, label: 'Entradas'),
-            _Legend(color: colors.chartExpense, label: 'Saídas'),
-          ],
-        ),
-        const SizedBox(height: 8),
         // Espaço reservado: selecionar não desloca a tela.
         Text(
           bucket == null
@@ -122,30 +113,6 @@ class _EvolutionChartState extends State<EvolutionChart> {
       ],
     );
   }
-}
-
-class _Legend extends StatelessWidget {
-  const _Legend({required this.color, required this.label});
-
-  final Color color;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Container(
-        width: 10,
-        height: 10,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(3),
-        ),
-      ),
-      const SizedBox(width: 6),
-      Text(label, style: context.texts.bodySmall),
-    ],
-  );
 }
 
 class _BarsPainter extends CustomPainter {

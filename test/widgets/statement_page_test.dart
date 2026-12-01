@@ -1,11 +1,15 @@
 import 'package:adrianobank/core/error/failure.dart';
+import 'package:adrianobank/core/time/calendar_date.dart';
 import 'package:adrianobank/core/time/period.dart';
+import 'package:adrianobank/core/widgets/app_icons.dart';
+import 'package:adrianobank/core/widgets/calendar_sheet.dart';
 import 'package:adrianobank/features/transactions/domain/transaction.dart';
 import 'package:adrianobank/features/transactions/domain/transaction_filter.dart';
 import 'package:adrianobank/features/transactions/domain/transaction_repository.dart';
 import 'package:adrianobank/features/transactions/presentation/statement/statement_bloc.dart';
 import 'package:adrianobank/features/transactions/presentation/statement/statement_page.dart';
 import 'package:adrianobank/features/transactions/presentation/sync/sync_cubit.dart';
+import 'package:adrianobank/features/transactions/presentation/transaction_tile.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -98,16 +102,8 @@ void main() {
     );
     expect(find.text('Nenhum resultado'), findsOneWidget);
     await tester.tap(find.text('Limpar filtros'));
-    verify(() => bloc.add(const StatementQueryChanged(''))).called(1);
-    verify(
-      () => bloc.add(
-        const StatementFilterChanged(
-          types: {},
-          statuses: {},
-          period: AllTime(),
-        ),
-      ),
-    ).called(1);
+    verify(() => bloc.add(const StatementFilterReplaced(TransactionFilter())))
+        .called(1);
   });
 
   testWidgets('agrupa pelo dia local, não pelo dia UTC', (tester) async {
@@ -133,10 +129,14 @@ void main() {
     );
     expect(find.text('+ R\$ 10,00'), findsOneWidget);
     expect(find.text('- R\$ 10,00'), findsOneWidget);
-    expect(find.byIcon(Icons.south_west), findsOneWidget);
-    expect(find.byIcon(Icons.north_east), findsOneWidget);
-    expect(find.textContaining('Entrada ·'), findsOneWidget);
-    expect(find.textContaining('Saída ·'), findsOneWidget);
+    Finder inTile(IconData icon) => find.descendant(
+      of: find.byType(TransactionTile),
+      matching: find.byIcon(icon),
+    );
+    expect(inTile(AppIcons.income), findsOneWidget);
+    expect(inTile(AppIcons.expense), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Entrada, ')), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Saída, ')), findsOneWidget);
   });
 
   testWidgets('mostra todos os status', (tester) async {
@@ -154,7 +154,7 @@ void main() {
       'Estornada',
       'Em análise',
     ]) {
-      expect(find.textContaining(label), findsOneWidget);
+      expect(find.textContaining('$label ·'), findsOneWidget);
     }
   });
 
@@ -208,7 +208,7 @@ void main() {
     final bloc = await pump(tester, ready([tx()]));
     await tester.tap(find.byKey(const Key('filters')));
     await tester.pumpAndSettle();
-    for (final label in ['Saída', 'Pendente', '30 dias']) {
+    for (final label in ['Saída', 'Pendente', 'Saúde', '30 dias']) {
       await tester.ensureVisible(find.text(label));
       await tester.tap(find.text(label));
       await tester.pump();
@@ -221,10 +221,120 @@ void main() {
         const StatementFilterChanged(
           types: {TransactionType.debit},
           statuses: {TransactionStatus.pending},
+          categories: {TransactionCategory.health},
           period: LastDays(30),
         ),
       ),
     ).called(1);
+  });
+
+  testWidgets('chips rápidos ligam e desligam sem perder os demais filtros', (
+    tester,
+  ) async {
+    const base = TransactionFilter(
+      categories: {TransactionCategory.food},
+      period: LastDays(7),
+    );
+    var bloc = await pump(tester, ready([tx()], filter: base));
+    await tester.tap(find.text('Enviados'));
+    verify(
+      () => bloc.add(
+        const StatementFilterChanged(
+          types: {TransactionType.debit},
+          statuses: {},
+          categories: {TransactionCategory.food},
+          period: LastDays(7),
+        ),
+      ),
+    ).called(1);
+
+    bloc = await pump(
+      tester,
+      ready([tx()], filter: base.copyWith(types: {TransactionType.debit})),
+    );
+    await tester.tap(find.text('Enviados'));
+    verify(
+      () => bloc.add(
+        const StatementFilterChanged(
+          types: {},
+          statuses: {},
+          categories: {TransactionCategory.food},
+          period: LastDays(7),
+        ),
+      ),
+    ).called(1);
+  });
+
+  testWidgets('busca vinda de atalho aparece no campo', (tester) async {
+    await pump(
+      tester,
+      ready([tx()], filter: const TransactionFilter(query: 'padaria')),
+    );
+    final field = tester.widget<TextField>(find.byKey(const Key('search')));
+    expect(field.controller!.text, 'padaria');
+  });
+
+  testWidgets('calendário escolhe um intervalo, em qualquer ordem', (
+    tester,
+  ) async {
+    final bloc = await pump(tester, ready([tx()]));
+    await tester.tap(find.byKey(const Key('filters')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Escolher datas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Novembro de 2026'), findsOneWidget);
+    await tester.tap(find.byTooltip('Mês anterior'));
+    await tester.pump();
+    expect(find.text('Outubro de 2026'), findsOneWidget);
+    for (final day in [20, 10]) {
+      final cell = find.byKey(ValueKey('day-2026-10-$day'));
+      await tester.ensureVisible(cell);
+      await tester.tap(cell);
+      await tester.pump();
+    }
+    await tester.ensureVisible(find.text('Usar este período'));
+    await tester.tap(find.text('Usar este período'));
+    await tester.pumpAndSettle();
+    expect(find.text('10/10 a 20/10'), findsOneWidget);
+    await tester.tap(find.text('Aplicar filtros'));
+    await tester.pumpAndSettle();
+    verify(
+      () => bloc.add(
+        const StatementFilterChanged(
+          types: {},
+          statuses: {},
+          period: CustomPeriod(
+            CalendarDate(2026, 10, 10),
+            CalendarDate(2026, 10, 20),
+          ),
+        ),
+      ),
+    ).called(1);
+  });
+
+  testWidgets('calendário não deixa avançar nem escolher o futuro', (
+    tester,
+  ) async {
+    await pumpPage(
+      tester,
+      const Scaffold(
+        body: CalendarSheet(
+          today: CalendarDate(2026, 12, 1),
+          initial: DateSpan(
+            CalendarDate(2026, 12, 1),
+            CalendarDate(2026, 12, 1),
+          ),
+          formatters: formatters,
+        ),
+      ),
+    );
+    await tester.tap(find.byTooltip('Próximo mês'));
+    final future = find.byKey(const ValueKey('day-2026-12-15'));
+    await tester.ensureVisible(future);
+    await tester.tap(future);
+    await tester.pump();
+    expect(find.text('Dezembro de 2026'), findsOneWidget);
+    expect(find.text('01/12/2026 a 01/12/2026'), findsOneWidget);
   });
 
   testWidgets('lista longa constrói só o visível', (tester) async {

@@ -1,5 +1,6 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/widgets.dart';
 
+import '../../../core/widgets/app_icons.dart';
 import '../domain/transaction.dart';
 
 extension TransactionTypeLabel on TransactionType {
@@ -9,8 +10,8 @@ extension TransactionTypeLabel on TransactionType {
   };
 
   IconData get icon => switch (this) {
-    TransactionType.credit => Icons.south_west,
-    TransactionType.debit => Icons.north_east,
+    TransactionType.credit => AppIcons.income,
+    TransactionType.debit => AppIcons.expense,
   };
 }
 
@@ -28,11 +29,11 @@ extension TransactionStatusLabel on TransactionStatus {
   };
 
   IconData get icon => switch (this) {
-    TransactionStatus.completed => Icons.check_circle_outline,
-    TransactionStatus.pending => Icons.schedule,
-    TransactionStatus.failed => Icons.cancel_outlined,
-    TransactionStatus.refunded => Icons.undo,
-    TransactionStatus.unknown => Icons.help_outline,
+    TransactionStatus.completed => AppIcons.done,
+    TransactionStatus.pending => AppIcons.pending,
+    TransactionStatus.failed => AppIcons.failed,
+    TransactionStatus.refunded => AppIcons.refunded,
+    TransactionStatus.unknown => AppIcons.unknown,
   };
 }
 
@@ -49,6 +50,38 @@ extension TransactionCategoryLabel on TransactionCategory {
     TransactionCategory.other => 'Outros',
   };
 }
+
+extension TransactionCategoryIcon on TransactionCategory {
+  IconData get icon => switch (this) {
+    TransactionCategory.salary => AppIcons.salary,
+    TransactionCategory.transfer => AppIcons.transfer,
+    TransactionCategory.food => AppIcons.food,
+    TransactionCategory.transport => AppIcons.transport,
+    TransactionCategory.home => AppIcons.home,
+    TransactionCategory.leisure => AppIcons.leisure,
+    TransactionCategory.health => AppIcons.health,
+    TransactionCategory.crypto => AppIcons.crypto,
+    TransactionCategory.other => AppIcons.other,
+  };
+}
+
+/// O que o status significa para o saldo, em linguagem simples.
+String statusExplanation(Transaction tx) => switch ((tx.type, tx.status)) {
+  (TransactionType.credit, TransactionStatus.completed) =>
+    'O valor entrou no seu saldo.',
+  (TransactionType.debit, TransactionStatus.completed) =>
+    'O valor saiu do seu saldo.',
+  (TransactionType.credit, TransactionStatus.pending) =>
+    'O valor ainda não entrou no seu saldo.',
+  (TransactionType.debit, TransactionStatus.pending) =>
+    'O valor já está reservado no seu saldo.',
+  (_, TransactionStatus.failed) =>
+    'A transação não foi concluída. Seu saldo não mudou.',
+  (_, TransactionStatus.refunded) =>
+    'O valor foi estornado. Seu saldo não mudou.',
+  (_, TransactionStatus.unknown) =>
+    'Ainda não sabemos o resultado. Seu saldo não mudou.',
+};
 
 String methodLabel(String method) => switch (method) {
   'pix' => 'Pix',

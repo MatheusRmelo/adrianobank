@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../format/formatters.dart';
-import '../time/calendar_date.dart';
 import '../time/period.dart';
+import 'app_icons.dart';
+import 'calendar_sheet.dart';
+import 'kit.dart';
 
-/// Chips de período, com intervalo personalizado.
+/// Atalhos de período, com intervalo personalizado.
 class PeriodPicker extends StatelessWidget {
   const PeriodPicker({
     required this.selected,
@@ -12,6 +14,7 @@ class PeriodPicker extends StatelessWidget {
     required this.formatters,
     required this.onChanged,
     this.allowAll = false,
+    this.wrap = false,
     super.key,
   });
 
@@ -20,6 +23,9 @@ class PeriodPicker extends StatelessWidget {
   final Formatters formatters;
   final ValueChanged<Period> onChanged;
   final bool allowAll;
+
+  /// Quebra linhas em vez de rolar na horizontal.
+  final bool wrap;
 
   static const _presets = <(String, Period)>[
     ('7 dias', LastDays(7)),
@@ -31,59 +37,39 @@ class PeriodPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final custom = selected;
-    return Wrap(
-      spacing: 8,
-      children: [
-        for (final (label, period) in [
-          if (allowAll) ('Tudo', const AllTime() as Period),
-          ..._presets,
-        ])
-          ChoiceChip(
-            label: Text(label),
-            showCheckmark: false,
-            selected: selected == period,
-            onSelected: (_) => onChanged(period),
-          ),
-        ChoiceChip(
-          avatar: const Icon(Icons.calendar_today, size: 16),
-          showCheckmark: false,
-          label: Text(
-            custom is CustomPeriod
-                ? '${formatters.shortDate(custom.first)} a '
-                      '${formatters.shortDate(custom.last)}'
-                : 'Personalizado',
-          ),
-          selected: custom is CustomPeriod,
-          onSelected: (_) => _pickCustom(context),
+    final chips = [
+      for (final (label, period) in [
+        if (allowAll) ('Tudo', const AllTime() as Period),
+        ..._presets,
+      ])
+        AppChip(
+          label: label,
+          selected: selected == period,
+          onTap: () => onChanged(period),
         ),
-      ],
-    );
+      AppChip(
+        icon: AppIcons.calendar,
+        label: custom is CustomPeriod
+            ? '${formatters.shortDate(custom.first)} a '
+                  '${formatters.shortDate(custom.last)}'
+            : 'Escolher datas',
+        selected: custom is CustomPeriod,
+        onTap: () => _pickCustom(context),
+      ),
+    ];
+    return wrap ? Wrap(spacing: 8, children: chips) : ChipRow(children: chips);
   }
 
   Future<void> _pickCustom(BuildContext context) async {
-    DateTime wall(CalendarDate date) =>
-        DateTime(date.year, date.month, date.day);
-    CalendarDate calendar(DateTime date) =>
-        CalendarDate(date.year, date.month, date.day);
-
     final today = periods.today;
-    final span = periods.span(selected) ?? DateSpan(today.addDays(-6), today);
-    final range = await showDateRangePicker(
-      context: context,
-      firstDate: wall(today.addDays(-5 * 366)),
-      lastDate: wall(today),
-      initialDateRange: DateTimeRange(
-        start: wall(span.first),
-        end: wall(span.last),
+    final picked = await showAppSheet<Period>(
+      context,
+      (_) => CalendarSheet(
+        today: today,
+        initial: periods.span(selected) ?? DateSpan(today.addDays(-6), today),
+        formatters: formatters,
       ),
-      helpText: 'Escolha o período (até ${CustomPeriod.maxDays} dias)',
     );
-    if (range == null) return;
-    // Normaliza já aqui: o rótulo mostra exatamente o que será consultado.
-    final picked = CustomPeriod(
-      calendar(range.start),
-      calendar(range.end),
-    ).resolve(today);
-    onChanged(CustomPeriod(picked.first, picked.last));
+    if (picked != null) onChanged(picked);
   }
 }

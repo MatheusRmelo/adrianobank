@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../error/failure.dart';
+import 'app_icons.dart';
 import 'app_theme.dart';
+import 'kit.dart';
 
 String failureMessage(Failure failure) => switch (failure) {
   NetworkFailure() => 'Sem conexão com a internet.',
@@ -34,9 +36,7 @@ class MessageView extends StatelessWidget {
     Key? key,
   }) => MessageView(
     key: key,
-    icon: failure is NetworkFailure
-        ? Icons.cloud_off_outlined
-        : Icons.error_outline,
+    icon: failure is NetworkFailure ? AppIcons.offline : AppIcons.error,
     title: failure is NetworkFailure
         ? 'Você está sem conexão'
         : 'Não foi possível carregar',
@@ -60,24 +60,26 @@ class MessageView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 48, color: context.colors.muted),
-          const SizedBox(height: 16),
+          IconTile(icon: icon, size: 72),
+          const SizedBox(height: 20),
           Text(
             title,
-            style: context.texts.titleMedium,
+            style: context.texts.titleLarge,
             textAlign: TextAlign.center,
           ),
           if (message != null) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Text(
               message,
-              style: TextStyle(color: context.colors.muted),
+              style: context.texts.bodyMedium?.copyWith(
+                color: context.colors.muted,
+              ),
               textAlign: TextAlign.center,
             ),
           ],
           if (label != null && onAction != null) ...[
             const SizedBox(height: 24),
-            FilledButton(onPressed: onAction, child: Text(label)),
+            AppButton(label: label, onTap: onAction, expand: false),
           ],
         ],
       ),
@@ -100,18 +102,40 @@ class SkeletonList extends StatelessWidget {
       child: Column(
         children: [
           for (var i = 0; i < count; i++)
-            Container(
-              height: 56,
-              margin: const EdgeInsets.only(bottom: 12),
-              decoration: BoxDecoration(
-                color: context.theme.colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(AppTheme.radius),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 20),
+              child: Row(
+                children: [
+                  _block(context, 46, 46, 16),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _block(context, 150, 14, 7),
+                        const SizedBox(height: 8),
+                        _block(context, 90, 12, 6),
+                      ],
+                    ),
+                  ),
+                  _block(context, 64, 14, 7),
+                ],
               ),
             ),
         ],
       ),
     ),
   );
+
+  Widget _block(BuildContext context, double w, double h, double radius) =>
+      Container(
+        width: w,
+        height: h,
+        decoration: BoxDecoration(
+          color: context.colors.surface,
+          borderRadius: BorderRadius.circular(radius),
+        ),
+      );
 }
 
 class NoticeBanner extends StatelessWidget {
@@ -125,15 +149,15 @@ class NoticeBanner extends StatelessWidget {
     liveRegion: true,
     child: Container(
       width: double.infinity,
-      margin: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: context.colors.warning,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 20),
+          Icon(icon, size: 20, color: context.colors.text),
           const SizedBox(width: 12),
           Expanded(child: Text(message, style: context.texts.bodySmall)),
         ],

@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/format/formatters.dart';
 import '../../../../core/time/calendar_date.dart';
 import '../../../../core/time/period.dart';
+import '../../../../core/widgets/app_icons.dart';
 import '../../../../core/widgets/app_theme.dart';
+import '../../../../core/widgets/kit.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../domain/transaction.dart';
 import '../../domain/transaction_filter.dart';
@@ -32,7 +34,9 @@ class StatementPage extends StatefulWidget {
 }
 
 class _StatementPageState extends State<StatementPage> {
-  final TextEditingController _search = TextEditingController();
+  late final TextEditingController _search = TextEditingController(
+    text: _bloc.state.filter.query,
+  );
 
   StatementBloc get _bloc => context.read<StatementBloc>();
 
@@ -44,25 +48,24 @@ class _StatementPageState extends State<StatementPage> {
 
   void _clear() {
     _search.clear();
-    _bloc
-      ..add(const StatementQueryChanged(''))
-      ..add(
-        const StatementFilterChanged(
-          types: {},
-          statuses: {},
-          period: AllTime(),
-        ),
-      );
+    _bloc.add(const StatementFilterReplaced(TransactionFilter()));
+  }
+
+  void _onFilterChanged(BuildContext context, StatementState state) {
+    // A busca também muda por atalhos vindos de outras telas.
+    final query = state.filter.query;
+    if (TransactionFilter.sanitizeQuery(_search.text) != query) {
+      _search.text = query;
+    }
+    final scroll = PrimaryScrollController.maybeOf(context);
+    if (scroll != null && scroll.hasClients) scroll.jumpTo(0);
   }
 
   Future<void> _openFilters() async {
     final bloc = _bloc;
-    final change = await showModalBottomSheet<StatementFilterChanged>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      showDragHandle: true,
-      builder: (_) => StatementFilters(
+    final change = await showAppSheet<StatementFilterChanged>(
+      context,
+      (_) => StatementFilters(
         filter: bloc.state.filter,
         periods: widget.periods,
         formatters: widget.formatters,
@@ -85,67 +88,36 @@ class _StatementPageState extends State<StatementPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Extrato')),
     body: Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 12, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  key: const Key('search'),
-                  controller: _search,
-                  maxLength: TransactionFilter.maxQueryLength,
-                  textInputAction: TextInputAction.search,
-                  decoration: const InputDecoration(
-                    hintText: 'Buscar por descrição',
-                    prefixIcon: Icon(Icons.search),
-                    counterText: '',
-                  ),
-                  onChanged: (text) => _bloc.add(StatementQueryChanged(text)),
-                ),
-              ),
-              const SizedBox(width: 4),
-              BlocSelector<StatementBloc, StatementState, bool>(
-                selector: (state) => state.filter.copyWith(query: '').isActive,
-                builder: (context, active) => IconButton(
-                  key: const Key('filters'),
-                  tooltip: active ? 'Filtros (ativos)' : 'Filtros',
-                  onPressed: _openFilters,
-                  icon: Badge(
-                    isLabelVisible: active,
-                    child: const Icon(Icons.tune),
-                  ),
-                ),
-              ),
-            ],
+        const PageHeader(title: 'Extrato', large: true),
+        _SearchBar(
+          controller: _search,
+          onChanged: (text) => _bloc.add(StatementQueryChanged(text)),
+          onOpenFilters: _openFilters,
+        ),
+        BlocSelector<StatementBloc, StatementState, TransactionFilter>(
+          selector: (state) => state.filter,
+          builder: (context, filter) => _FilterBar(
+            filter: filter,
+            periods: widget.periods,
+            formatters: widget.formatters,
+            onChanged: _bloc.add,
+            onClear: _clear,
           ),
         ),
         SyncBanner(formatters: widget.formatters),
-        BlocSelector<StatementBloc, StatementState, TransactionFilter>(
-          selector: (state) => state.filter,
-          builder: (context, filter) => filter.isActive
-              ? _ActiveFilters(
-                  filter: filter,
-                  periods: widget.periods,
-                  formatters: widget.formatters,
-                  onClear: _clear,
-                )
-              : const SizedBox.shrink(),
-        ),
         Expanded(
           child: RefreshIndicator(
+            color: context.colors.onAccent,
+            backgroundColor: context.colors.accent,
             onRefresh: () => context.read<SyncCubit>().refresh(),
             child: NotificationListener<ScrollNotification>(
               onNotification: _onScroll,
               child: BlocConsumer<StatementBloc, StatementState>(
                 // Filtro novo começa do topo; os demais mantêm a posição.
                 listenWhen: (before, after) => before.filter != after.filter,
-                listener: (context, _) {
-                  final scroll = PrimaryScrollController.maybeOf(context);
-                  if (scroll != null && scroll.hasClients) scroll.jumpTo(0);
-                },
+                listener: _onFilterChanged,
                 builder: (context, state) => CustomScrollView(
                   key: const PageStorageKey('statement'),
                   primary: true,
@@ -199,14 +171,14 @@ class _StatementPageState extends State<StatementPage> {
         box(
           state.filter.isActive
               ? MessageView(
-                  icon: Icons.search_off,
+                  icon: AppIcons.searchEmpty,
                   title: 'Nenhum resultado',
                   message: 'Nenhuma transação corresponde aos filtros.',
                   actionLabel: 'Limpar filtros',
                   onAction: _clear,
                 )
               : const MessageView(
-                  icon: Icons.receipt_long_outlined,
+                  icon: AppIcons.statement,
                   title: 'Nenhuma transação ainda',
                   message: 'Suas movimentações vão aparecer aqui.',
                 ),
@@ -214,30 +186,30 @@ class _StatementPageState extends State<StatementPage> {
       ];
     }
 
-    final rows = _rows(state.items);
     return [
       if (failure != null)
         box(
-          NoticeBanner(
-            icon: Icons.error_outline,
-            message: failureMessage(failure),
-          ),
+          NoticeBanner(icon: AppIcons.error, message: failureMessage(failure)),
         ),
-      SliverList.builder(
-        itemCount: rows.length,
-        itemBuilder: (context, index) => switch (rows[index]) {
-          final CalendarDate day => _DayHeader(
-            widget.formatters.dayHeader(day, widget.periods.today),
-          ),
-          final Transaction item => TransactionTile(
-            key: ValueKey(item.id),
-            transaction: item,
-            formatters: widget.formatters,
-            onTap: () => widget.onOpenTransaction(item),
-          ),
-          _ => const SizedBox.shrink(),
-        },
-      ),
+      for (final (day, items) in _groups(state.items))
+        SliverMainAxisGroup(
+          slivers: [
+            PinnedHeaderSliver(
+              child: _DayHeader(
+                widget.formatters.dayHeader(day, widget.periods.today),
+              ),
+            ),
+            SliverList.builder(
+              itemCount: items.length,
+              itemBuilder: (context, index) => TransactionTile(
+                key: ValueKey(items[index].id),
+                transaction: items[index],
+                formatters: widget.formatters,
+                onTap: () => widget.onOpenTransaction(items[index]),
+              ),
+            ),
+          ],
+        ),
       box(
         _ListEnd(
           state: state,
@@ -247,16 +219,175 @@ class _StatementPageState extends State<StatementPage> {
     ];
   }
 
-  /// Intercala cabeçalhos de dia (fuso local) e transações.
-  List<Object> _rows(List<Transaction> items) {
-    final rows = <Object>[];
-    CalendarDate? current;
+  /// Agrupa pelo dia no fuso local. A lista já chega ordenada.
+  List<(CalendarDate, List<Transaction>)> _groups(List<Transaction> items) {
+    final groups = <(CalendarDate, List<Transaction>)>[];
     for (final item in items) {
       final day = widget.periods.zone.dateOf(item.occurredAt);
-      if (day != current) rows.add(current = day);
-      rows.add(item);
+      if (groups.isEmpty || groups.last.$1 != day) groups.add((day, []));
+      groups.last.$2.add(item);
     }
-    return rows;
+    return groups;
+  }
+}
+
+class _SearchBar extends StatelessWidget {
+  const _SearchBar({
+    required this.controller,
+    required this.onChanged,
+    required this.onOpenFilters,
+  });
+
+  final TextEditingController controller;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onOpenFilters;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 16, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              key: const Key('search'),
+              controller: controller,
+              maxLength: TransactionFilter.maxQueryLength,
+              textInputAction: TextInputAction.search,
+              cursorColor: colors.brand,
+              style: context.texts.bodyMedium,
+              decoration: InputDecoration(
+                hintText: 'Buscar por descrição',
+                hintStyle: context.texts.bodyMedium?.copyWith(
+                  color: colors.muted,
+                ),
+                prefixIcon: Icon(
+                  AppIcons.search,
+                  size: 20,
+                  color: colors.muted,
+                ),
+                counterText: '',
+                filled: true,
+                fillColor: colors.surface,
+                contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(26),
+                  borderSide: BorderSide.none,
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(26),
+                  borderSide: BorderSide(color: colors.brand, width: 1.5),
+                ),
+              ),
+              onChanged: onChanged,
+            ),
+          ),
+          const SizedBox(width: 4),
+          BlocSelector<StatementBloc, StatementState, bool>(
+            selector: (state) => state.filter.copyWith(query: '').isActive,
+            builder: (context, active) => RoundButton(
+              key: const Key('filters'),
+              icon: AppIcons.filters,
+              label: active ? 'Filtros (ativos)' : 'Filtros',
+              badge: active,
+              onTap: onOpenFilters,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Filtros de um toque e, se houver outros ativos, o resumo deles.
+class _FilterBar extends StatelessWidget {
+  const _FilterBar({
+    required this.filter,
+    required this.periods,
+    required this.formatters,
+    required this.onChanged,
+    required this.onClear,
+  });
+
+  final TransactionFilter filter;
+  final PeriodResolver periods;
+  final Formatters formatters;
+  final ValueChanged<StatementEvent> onChanged;
+  final VoidCallback onClear;
+
+  void _set({Set<TransactionType>? types, Set<TransactionStatus>? statuses}) =>
+      onChanged(
+        StatementFilterChanged(
+          types: types ?? filter.types,
+          statuses: statuses ?? filter.statuses,
+          categories: filter.categories,
+          period: filter.period,
+        ),
+      );
+
+  bool _only(TransactionType type) =>
+      filter.types.length == 1 && filter.types.contains(type);
+
+  @override
+  Widget build(BuildContext context) {
+    const pending = {TransactionStatus.pending};
+    final isPending =
+        filter.statuses.length == 1 &&
+        filter.statuses.contains(TransactionStatus.pending);
+    final span = periods.span(filter.period);
+    final details = [
+      if (filter.types.length > 1) ...filter.types.map((e) => e.label),
+      if (!isPending) ...filter.statuses.map((e) => e.label),
+      ...filter.categories.map((e) => e.label),
+      if (span != null)
+        '${formatters.date(span.first)} a ${formatters.date(span.last)}',
+      if (filter.query.isNotEmpty) '"${filter.query}"',
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ChipRow(
+          children: [
+            AppChip(label: 'Tudo', selected: !filter.isActive, onTap: onClear),
+            for (final type in TransactionType.values)
+              AppChip(
+                label: type == TransactionType.credit
+                    ? 'Recebidos'
+                    : 'Enviados',
+                icon: type.icon,
+                selected: _only(type),
+                onTap: () => _set(types: _only(type) ? const {} : {type}),
+              ),
+            AppChip(
+              label: 'Pendentes',
+              icon: AppIcons.pending,
+              selected: isPending,
+              onTap: () => _set(statuses: isPending ? const {} : pending),
+            ),
+          ],
+        ),
+        if (details.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 12, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    details.join(' · '),
+                    style: context.texts.bodySmall?.copyWith(
+                      color: context.colors.muted,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                LinkButton(label: 'Limpar', onTap: onClear),
+              ],
+            ),
+          ),
+      ],
+    );
   }
 }
 
@@ -268,11 +399,13 @@ class _DayHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     header: true,
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+    child: Container(
+      width: double.infinity,
+      color: context.colors.background,
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
       child: Text(
         label,
-        style: context.texts.labelLarge?.copyWith(color: context.colors.muted),
+        style: context.texts.labelMedium?.copyWith(color: context.colors.muted),
       ),
     ),
   );
@@ -289,58 +422,16 @@ class _ListEnd extends StatelessWidget {
     padding: const EdgeInsets.all(24),
     child: Center(
       child: state.pageFailure != null
-          ? TextButton(
-              onPressed: onRetry,
-              child: const Text('Falha ao carregar mais. Tentar novamente'),
+          ? LinkButton(
+              label: 'Falha ao carregar mais. Tentar novamente',
+              onTap: onRetry,
             )
-          : state.hasMore
-          ? const CircularProgressIndicator(semanticsLabel: 'Carregando mais')
           : Text(
-              'Fim do extrato',
-              style: TextStyle(color: context.colors.muted),
+              state.hasMore ? 'Carregando mais…' : 'Você chegou ao início',
+              style: context.texts.bodySmall?.copyWith(
+                color: context.colors.muted,
+              ),
             ),
     ),
   );
-}
-
-class _ActiveFilters extends StatelessWidget {
-  const _ActiveFilters({
-    required this.filter,
-    required this.periods,
-    required this.formatters,
-    required this.onClear,
-  });
-
-  final TransactionFilter filter;
-  final PeriodResolver periods;
-  final Formatters formatters;
-  final VoidCallback onClear;
-
-  @override
-  Widget build(BuildContext context) {
-    final span = periods.span(filter.period);
-    final parts = [
-      ...filter.types.map((type) => type.label),
-      ...filter.statuses.map((status) => status.label),
-      if (span != null)
-        '${formatters.date(span.first)} a ${formatters.date(span.last)}',
-      if (filter.query.isNotEmpty) '"${filter.query}"',
-    ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 12, 0),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              parts.join(' · '),
-              style: context.texts.bodySmall,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ),
-          TextButton(onPressed: onClear, child: const Text('Limpar')),
-        ],
-      ),
-    );
-  }
 }
