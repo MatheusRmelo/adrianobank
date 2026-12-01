@@ -119,9 +119,13 @@ void main() {
       final store = MemoryPreferences();
       final cubit = PreferencesCubit(store)
         ..toggleBalance()
-        ..setTheme(AppThemeMode.dark);
+        ..setTheme(AppThemeMode.dark)
+        ..completeOnboarding();
       expect(store.saved, cubit.state);
       expect(PreferencesCubit(store).state.hideBalance, isTrue);
+      expect(PreferencesCubit(store).state.onboardingDone, isTrue);
+      cubit.setHideBalance(hide: false);
+      expect(store.saved.hideBalance, isFalse);
       await cubit.close();
     });
 

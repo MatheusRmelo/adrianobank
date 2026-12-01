@@ -120,6 +120,9 @@ class LedgerLocalDataSource {
     if (filter.statuses.isNotEmpty) {
       query.where((t) => t.status.isIn(filter.statuses.map((e) => e.name)));
     }
+    if (filter.categories.isNotEmpty) {
+      query.where((t) => t.category.isIn(filter.categories.map((e) => e.name)));
+    }
     if (filter.query.isNotEmpty) {
       // instr em vez de LIKE: % e _ digitados são texto comum.
       final needle = Variable.withString(normalizeForSearch(filter.query));

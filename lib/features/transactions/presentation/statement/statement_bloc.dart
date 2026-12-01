@@ -25,19 +25,31 @@ class StatementRefreshed extends StatementEvent {
   const StatementRefreshed();
 }
 
+/// Substitui todos os filtros, inclusive a busca. Usado pelos atalhos.
+class StatementFilterReplaced extends StatementEvent {
+  const StatementFilterReplaced(this.filter);
+
+  final TransactionFilter filter;
+
+  @override
+  List<Object?> get props => [filter];
+}
+
 class StatementFilterChanged extends StatementEvent {
   const StatementFilterChanged({
     required this.types,
     required this.statuses,
     required this.period,
+    this.categories = const {},
   });
 
   final Set<TransactionType> types;
   final Set<TransactionStatus> statuses;
+  final Set<TransactionCategory> categories;
   final Period period;
 
   @override
-  List<Object?> get props => [types, statuses, period];
+  List<Object?> get props => [types, statuses, categories, period];
 }
 
 class StatementQueryChanged extends StatementEvent {
@@ -120,6 +132,7 @@ class StatementBloc extends Bloc<StatementEvent, StatementState> {
     : super(const StatementState()) {
     on<StatementRefreshed>(_onRefreshed, transformer: restartable());
     on<StatementFilterChanged>(_onFilter, transformer: restartable());
+    on<StatementFilterReplaced>(_onReplaced, transformer: restartable());
     on<StatementQueryChanged>(_onQuery, transformer: restartable());
     on<StatementNextPageRequested>(_onNextPage, transformer: droppable());
     _ledger = _repository.watchMeta().listen((result) {
@@ -141,6 +154,9 @@ class StatementBloc extends Bloc<StatementEvent, StatementState> {
   /// consulta que outro evento já substituiu.
   int _generation = 0;
 
+  /// Um atalho invalida a busca que ainda aguardava o debounce.
+  int _queryTicket = 0;
+
   Future<void> _onRefreshed(
     StatementRefreshed event,
     Emitter<StatementState> emit,
@@ -154,17 +170,27 @@ class StatementBloc extends Bloc<StatementEvent, StatementState> {
     state.filter.copyWith(
       types: Set.unmodifiable(event.types),
       statuses: Set.unmodifiable(event.statuses),
+      categories: Set.unmodifiable(event.categories),
       period: event.period,
     ),
   );
+
+  Future<void> _onReplaced(
+    StatementFilterReplaced event,
+    Emitter<StatementState> emit,
+  ) {
+    _queryTicket++;
+    return _apply(emit, event.filter.copyWith(query: event.filter.query));
+  }
 
   Future<void> _onQuery(
     StatementQueryChanged event,
     Emitter<StatementState> emit,
   ) async {
     // restartable() cancela esta espera a cada nova tecla.
+    final ticket = ++_queryTicket;
     await Future<void>.delayed(debounce);
-    if (emit.isDone) return;
+    if (emit.isDone || ticket != _queryTicket) return;
     await _apply(emit, state.filter.copyWith(query: event.query));
   }
 

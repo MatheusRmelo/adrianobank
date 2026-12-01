@@ -39,6 +39,7 @@ class LedgerCalculator {
     final count = (span.days + step - 1) ~/ step;
     final income = List.filled(count, Money.zero);
     final expense = List.filled(count, Money.zero);
+    final categories = <TransactionCategory, Money>{};
 
     for (final tx in transactions) {
       if (tx.status != TransactionStatus.completed) continue;
@@ -49,9 +50,25 @@ class LedgerCalculator {
         TransactionType.debit => expense,
       };
       target[offset ~/ step] += tx.amount;
+      if (tx.type == TransactionType.debit) {
+        categories[tx.category] =
+            (categories[tx.category] ?? Money.zero) + tx.amount;
+      }
     }
 
+    final byCategory =
+        [
+          for (final entry in categories.entries)
+            if (!entry.value.isZero) CategoryTotal(entry.key, entry.value),
+        ]..sort((a, b) {
+          final order = b.total.compareTo(a.total);
+          return order != 0
+              ? order
+              : a.category.index.compareTo(b.category.index);
+        });
+
     return PeriodSummary(
+      byCategory: byCategory,
       buckets: [
         for (var i = 0; i < count; i++)
           PeriodBucket(

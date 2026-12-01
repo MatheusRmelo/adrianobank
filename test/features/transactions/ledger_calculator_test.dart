@@ -3,6 +3,7 @@ import 'package:adrianobank/core/time/calendar_date.dart';
 import 'package:adrianobank/core/time/period.dart';
 import 'package:adrianobank/features/transactions/domain/ledger.dart';
 import 'package:adrianobank/features/transactions/domain/ledger_calculator.dart';
+import 'package:adrianobank/features/transactions/domain/period_summary.dart';
 import 'package:adrianobank/features/transactions/domain/transaction.dart';
 import 'package:adrianobank/features/transactions/domain/transaction_filter.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -114,6 +115,37 @@ void main() {
         calculator.summarize(const LastDays(31).resolve(day), const []).buckets,
         hasLength(31),
       );
+    });
+
+    test('categorias somam o total de saídas, da maior para a menor', () {
+      Transaction of(
+        TransactionCategory category,
+        int cents, {
+        TransactionType type = TransactionType.debit,
+        TransactionStatus status = TransactionStatus.completed,
+      }) => Transaction(
+        id: 'x',
+        description: 'x',
+        amount: Money(cents),
+        type: type,
+        status: status,
+        occurredAt: DateTime.utc(2026, 11, 30, 12),
+        category: category,
+        method: 'pix',
+      );
+      final summary = calculator.summarize(oneDay, [
+        of(TransactionCategory.food, 10),
+        of(TransactionCategory.home, 50),
+        of(TransactionCategory.food, 20),
+        of(TransactionCategory.health, 0),
+        of(TransactionCategory.leisure, 99, status: TransactionStatus.pending),
+        of(TransactionCategory.salary, 99, type: TransactionType.credit),
+      ]);
+      expect(summary.byCategory, const [
+        CategoryTotal(TransactionCategory.home, Money(50)),
+        CategoryTotal(TransactionCategory.food, Money(30)),
+      ]);
+      expect(summary.expense, const Money(80));
     });
 
     test('100 mil transações somam exatamente', () {

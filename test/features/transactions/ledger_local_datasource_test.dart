@@ -176,6 +176,13 @@ void main() {
       expect(await ids(const TransactionFilter(query: 'SALÁRIO')), ['b']);
     });
 
+    test('categoria', () async {
+      Future<int> count(TransactionCategory category) async =>
+          (await ids(TransactionFilter(categories: {category}))).length;
+      expect(await count(TransactionCategory.food), 4);
+      expect(await count(TransactionCategory.home), 0);
+    });
+
     test('curingas e SQL são texto comum', () async {
       expect(await ids(const TransactionFilter(query: '%')), ['a']);
       expect(await ids(const TransactionFilter(query: '_')), isEmpty);

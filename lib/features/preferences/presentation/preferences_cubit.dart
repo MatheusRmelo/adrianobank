@@ -12,6 +12,11 @@ class PreferencesCubit extends Cubit<Preferences> {
   void toggleBalance() =>
       _update(state.copyWith(hideBalance: !state.hideBalance));
 
+  void setHideBalance({required bool hide}) =>
+      _update(state.copyWith(hideBalance: hide));
+
+  void completeOnboarding() => _update(state.copyWith(onboardingDone: true));
+
   void setTheme(AppThemeMode theme) => _update(state.copyWith(theme: theme));
 
   void _update(Preferences next) {

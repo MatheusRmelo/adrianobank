@@ -180,6 +180,28 @@ void main() {
     });
   });
 
+  test('atalho troca todos os filtros e cancela a busca em espera', () {
+    run((time) {
+      ready(time);
+      add(time, const StatementQueryChanged('antiga'));
+      add(
+        time,
+        const StatementFilterReplaced(
+          TransactionFilter(
+            categories: {TransactionCategory.food},
+            query: '  nova ',
+          ),
+        ),
+      );
+      time.elapse(StatementBloc.debounce * 2);
+      expect(repository.calls, hasLength(2));
+      expect(repository.calls.last.filter.query, 'nova');
+      expect(repository.calls.last.filter.categories, {
+        TransactionCategory.food,
+      });
+    });
+  });
+
   test('próxima página acumula e o pedido duplicado é ignorado', () {
     run((time) {
       ready(time, next: cursor);

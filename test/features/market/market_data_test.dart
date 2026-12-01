@@ -303,6 +303,7 @@ void main() {
       final saved = const Preferences().copyWith(
         hideBalance: true,
         theme: AppThemeMode.dark,
+        onboardingDone: true,
       );
       await SharedPreferencesRepository(store).save(saved);
       expect(SharedPreferencesRepository(store).load(), saved);
