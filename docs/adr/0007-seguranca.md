@@ -9,8 +9,9 @@
 | Interceptação | HTTPS obrigatório, cleartext bloqueado, sem redirecionamento (levaria a chave a outro host) | Sem certificate pinning |
 | Logs | Nenhum interceptor de log | — |
 | Entrada e resposta | Busca sanitizada e parametrizada, id validado, parsing defensivo | — |
+| Valor visto por outra pessoa | Ocultar valores em todas as telas e bloqueio por biometria ([ADR 9](0009-privacidade-e-planejamento.md)) | Captura de tela |
 | Engenharia reversa | `--obfuscate` e `--split-debug-info` | Ofuscação só dificulta |
 
 **Certificate pinning** ficou fora: em API de terceiros, uma troca de certificado fora do nosso controle derrubaria o app.
 
-**Antes de produção:** autenticação, backend intermediário, bloqueio de captura de tela, biometria e detecção de root.
+**Antes de produção:** autenticação, backend intermediário, bloqueio de captura de tela e detecção de root.

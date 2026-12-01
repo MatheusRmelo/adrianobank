@@ -46,21 +46,22 @@ Depois de alterar as tabelas do banco: `dart run build_runner build`.
 
 ```bash
 flutter analyze --fatal-infos
-flutter test --coverage
+flutter test --exclude-tags golden --coverage
 dart run tool/check_coverage.dart 70      # gera coverage/summary.md
+flutter test --tags golden                 # somente no Windows
 flutter test integration_test -d <dispositivo> --dart-define-from-file=env/dev.json
 ```
 
 | Camada | Linhas | Cobertura |
 |---|---|---|
-| Domínio | 224/244 | 91.8% |
-| ViewModels | 242/247 | 98.0% |
-| Dados | 605/661 | 91.5% |
-| Total | 2927/3223 | 90.8% |
+| Domínio | 344/370 | 93.0% |
+| ViewModels | 321/326 | 98.5% |
+| Dados | 670/729 | 91.9% |
+| Total | 3551/3890 | 91.3% |
 
 O CI publica o relatório completo como artefato e falha abaixo de 70% no domínio ou nos ViewModels. Ele também repete os testes em outros fusos.
 
-**Sem cobertura automatizada:** detecção de rede do sistema (os testes usam um monitor controlado), Keystore real, abertura do navegador, inicialização em `main.dart` e a CoinGecko real (não determinística; os testes usam o formato observado na API).
+**Sem cobertura automatizada:** detecção de rede do sistema (os testes usam um monitor controlado), Keystore real, diálogo de biometria, painel de compartilhamento, abertura do navegador, inicialização em `main.dart` e a CoinGecko real (não determinística; os testes usam o formato observado na API).
 
 ## APK de release
 
@@ -82,7 +83,7 @@ Saída: `build/app/outputs/flutter-apk/app-release.apk`. Guarde `symbols/` para 
 ## Documentação
 
 - [Planejamento, mapeamento da API e regras financeiras](docs/PLANEJAMENTO.md)
-- ADRs: [arquitetura](docs/adr/0001-clean-architecture-mvvm.md) · [Bloc](docs/adr/0002-bloc.md) · [dados](docs/adr/0003-ledger-e-coingecko.md) · [dinheiro e tempo](docs/adr/0004-dinheiro-e-tempo.md) · [cache](docs/adr/0005-cache-e-fonte-de-verdade.md) · [erros](docs/adr/0006-erros-e-retentativas.md) · [segurança](docs/adr/0007-seguranca.md) · [visual e fluxo](docs/adr/0008-identidade-visual-e-fluxo.md)
+- ADRs: [arquitetura](docs/adr/0001-clean-architecture-mvvm.md) · [Bloc](docs/adr/0002-bloc.md) · [dados](docs/adr/0003-ledger-e-coingecko.md) · [dinheiro e tempo](docs/adr/0004-dinheiro-e-tempo.md) · [cache](docs/adr/0005-cache-e-fonte-de-verdade.md) · [erros](docs/adr/0006-erros-e-retentativas.md) · [segurança](docs/adr/0007-seguranca.md) · [visual e fluxo](docs/adr/0008-identidade-visual-e-fluxo.md) · [privacidade e planejamento](docs/adr/0009-privacidade-e-planejamento.md)
 
 ## Limitações
 

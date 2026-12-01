@@ -135,6 +135,7 @@ lib/
     dashboard/    # domain | presentation (consome transactions)
     market/       # domain | data | presentation (carteira cripto)
     preferences/  # domain | data | presentation (ocultar saldo, tema)
+    budgets/      # domain | data | presentation (limites por categoria)
     onboarding/   # presentation (tutorial inicial)
   main.dart
 test/             # espelha lib/
@@ -151,6 +152,8 @@ integration_test/
 | `MarketCubit` | Posições e cotações |
 | `SyncCubit` | Sincronização, offline e idade dos dados |
 | `PreferencesCubit` | Ocultar/exibir saldo e tema, persistidos |
+| `AssetPositionCubit` | Quantidade, preço médio e resultado em um ativo |
+| `BudgetCubit` | Limites por categoria e avisos |
 | `AssetHistoryCubit` | Histórico de um ativo, cancelado ao fechar |
 
 ### Fluxo de dados
@@ -175,6 +178,7 @@ Substituir o conjunto inteiro é simples e captura mudanças de status, mas não
 |---|---|
 | `/boas-vindas` | `onboarding` |
 | `/perfil` | `profile` |
+| `/limites` | `budgets` |
 | `/` | `dashboard` |
 | `/extrato` | `statement` |
 | `/extrato/:id` | `transaction-detail` |
@@ -306,7 +310,7 @@ Commits em Conventional Commits. APK publicado em GitHub Releases, e símbolos g
 | 7 | Qualidade | Integração, acessibilidade e DevTools em modo profile |
 | 8 | Entrega | APK testado em aparelho, README, ADRs e cobertura |
 
-Testes são escritos dentro de cada etapa. Se sobrar tempo, nesta ordem: golden tests, biometria, flavors Android. Certificate pinning fica fora: em API de terceiros, a rotação do certificado pode derrubar o app.
+Testes são escritos dentro de cada etapa. Diferenciais feitos: golden tests e biometria. Não feitos: flavors Android, internacionalização e observabilidade. Certificate pinning fica fora: em API de terceiros, a rotação do certificado pode derrubar o app.
 
 ### Pendências encontradas no projeto
 
