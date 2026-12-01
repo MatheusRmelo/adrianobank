@@ -38,7 +38,7 @@ flutter run --dart-define-from-file=env/dev.json
 flutter run --dart-define-from-file=env/remote.json
 ```
 
-Em `dev`, **Início → Configurações** permite simular rede lenta, 429, erro 500, resposta inválida e offline.
+Em `dev`, **Início → Perfil e ajustes** permite simular rede lenta, 429, erro 500, resposta inválida e offline.
 
 Depois de alterar as tabelas do banco: `dart run build_runner build`.
 
@@ -53,10 +53,10 @@ flutter test integration_test -d <dispositivo> --dart-define-from-file=env/dev.j
 
 | Camada | Linhas | Cobertura |
 |---|---|---|
-| Domínio | 205/226 | 90.7% |
-| ViewModels | 232/235 | 98.7% |
-| Dados | 600/656 | 91.5% |
-| Total | 1964/2216 | 88.6% |
+| Domínio | 224/244 | 91.8% |
+| ViewModels | 242/247 | 98.0% |
+| Dados | 605/661 | 91.5% |
+| Total | 2927/3223 | 90.8% |
 
 O CI publica o relatório completo como artefato e falha abaixo de 70% no domínio ou nos ViewModels. Ele também repete os testes em outros fusos.
 
@@ -82,7 +82,7 @@ Saída: `build/app/outputs/flutter-apk/app-release.apk`. Guarde `symbols/` para 
 ## Documentação
 
 - [Planejamento, mapeamento da API e regras financeiras](docs/PLANEJAMENTO.md)
-- ADRs: [arquitetura](docs/adr/0001-clean-architecture-mvvm.md) · [Bloc](docs/adr/0002-bloc.md) · [dados](docs/adr/0003-ledger-e-coingecko.md) · [dinheiro e tempo](docs/adr/0004-dinheiro-e-tempo.md) · [cache](docs/adr/0005-cache-e-fonte-de-verdade.md) · [erros](docs/adr/0006-erros-e-retentativas.md) · [segurança](docs/adr/0007-seguranca.md)
+- ADRs: [arquitetura](docs/adr/0001-clean-architecture-mvvm.md) · [Bloc](docs/adr/0002-bloc.md) · [dados](docs/adr/0003-ledger-e-coingecko.md) · [dinheiro e tempo](docs/adr/0004-dinheiro-e-tempo.md) · [cache](docs/adr/0005-cache-e-fonte-de-verdade.md) · [erros](docs/adr/0006-erros-e-retentativas.md) · [segurança](docs/adr/0007-seguranca.md) · [visual e fluxo](docs/adr/0008-identidade-visual-e-fluxo.md)
 
 ## Limitações
 

@@ -135,6 +135,7 @@ lib/
     dashboard/    # domain | presentation (consome transactions)
     market/       # domain | data | presentation (carteira cripto)
     preferences/  # domain | data | presentation (ocultar saldo, tema)
+    onboarding/   # presentation (tutorial inicial)
   main.dart
 test/             # espelha lib/
 integration_test/
@@ -172,6 +173,8 @@ Substituir o conjunto inteiro é simples e captura mudanças de status, mas não
 
 | Rota | Nome |
 |---|---|
+| `/boas-vindas` | `onboarding` |
+| `/perfil` | `profile` |
 | `/` | `dashboard` |
 | `/extrato` | `statement` |
 | `/extrato/:id` | `transaction-detail` |
@@ -233,28 +236,16 @@ flutter run --dart-define-from-file=env/remote.json
 
 ## 7. Interface
 
-Minimalista e com identidade própria. Nubank, Inter, PicPay e Mercado Pago são referência de padrões de uso, sem copiar marca, logo ou telas.
+Identidade própria, descrita no [ADR 8](adr/0008-identidade-visual-e-fluxo.md). As cores ficam em `AppColors`.
 
-- **Dashboard:** saldo grande com botão de olho, seletor de período, entradas/saídas, gráfico de barras e cinco transações recentes.
-- **Extrato:** busca fixa, chips de filtro e lista agrupada por dia.
-- **Detalhes:** valor em destaque, status e dados em formato de comprovante, com botão de copiar id.
-- **Cripto:** estimativa, lista de ativos, gráfico de 30 dias e horário da cotação.
+- **Tutorial:** quatro passos no primeiro uso; pode ser pulado e revisto.
+- **Início:** saldo, pendências, atalhos, período, gráfico, gastos por categoria e últimas transações.
+- **Extrato:** busca, filtros de um toque, filtros completos e dias fixos no topo ao rolar.
+- **Comprovante:** valor, efeito do status no saldo, cópia e transações parecidas.
+- **Cripto:** estimativa, ativos, gráfico de 30 dias e compras.
+- **Perfil:** privacidade, tema, atualização e tutorial.
 
-| Elemento | Claro | Escuro |
-|---|---|---|
-| Fundo | `#FFFFFF` | `#0F1214` |
-| Superfície | `#F4F6F7` | `#1A1F22` |
-| Texto | `#14191C` | `#F1F4F5` |
-| Texto secundário | `#556168` | `#A3AEB4` |
-| Destaque | `#0B6B5D` | `#4FD1B8` |
-| Entrada | `#1B7A43` | `#5FD08F` |
-| Saída | `#B3382C` | `#FF8A7D` |
-
-- Espaçamento múltiplo de 4, raio de 16 e sem sombras pesadas.
-- Entrada e saída usam **ícone, sinal e rótulo** além da cor.
-- Contraste mínimo de 4,5:1, alvos de 48 dp e fonte em até 200%.
-- Skeleton no carregamento; vazio sem dados e vazio por filtro têm mensagens diferentes.
-- Textos em pt-BR.
+Regras: direção por ícone e sinal (e falada pelo leitor de tela), além da cor; contraste mínimo de 4,5:1; alvos de 48 dp; fonte em até 200%; animações desligadas quando o sistema pede.
 
 ## 8. Testes
 

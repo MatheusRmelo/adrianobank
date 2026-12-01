@@ -224,6 +224,8 @@ void main() {
     await tester.tap(find.text('Começar com valores ocultos'));
     await waitFor(tester, find.byTooltip('Exibir valores'));
 
+    await settle(tester);
+
     final store = await SharedPreferences.getInstance();
     expect(store.getBool('onboarding_done'), isTrue);
 
