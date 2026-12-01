@@ -136,9 +136,9 @@ abstract final class AppTheme {
         checkmarkColor: onAccent,
         side: BorderSide.none,
         shape: const StadiumBorder(),
-        labelStyle: WidgetStateTextStyle.resolveWith(
-          (states) => TextStyle(
-            color: states.contains(WidgetState.selected) ? onAccent : text,
+        labelStyle: TextStyle(
+          color: WidgetStateColor.resolveWith(
+            (states) => states.contains(WidgetState.selected) ? onAccent : text,
           ),
         ),
       ),
