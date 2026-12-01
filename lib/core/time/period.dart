@@ -37,6 +37,13 @@ sealed class Period extends Equatable {
   /// `null` significa sem limite de data.
   DateSpan? resolve(CalendarDate today);
 
+  /// Intervalo equivalente anterior, para comparação.
+  DateSpan? previous(CalendarDate today) {
+    final span = resolve(today);
+    if (span == null) return null;
+    return DateSpan(span.first.addDays(-span.days), span.first.addDays(-1));
+  }
+
   @override
   List<Object?> get props => const [];
 }
@@ -67,6 +74,16 @@ class CurrentMonth extends Period {
   @override
   DateSpan resolve(CalendarDate today) =>
       DateSpan(CalendarDate(today.year, today.month, 1), today);
+
+  /// Os mesmos dias do mês anterior, limitados ao tamanho dele.
+  @override
+  DateSpan previous(CalendarDate today) {
+    final end = CalendarDate(today.year, today.month, 1).addDays(-1);
+    return DateSpan(
+      CalendarDate(end.year, end.month, 1),
+      today.day < end.day ? CalendarDate(end.year, end.month, today.day) : end,
+    );
+  }
 }
 
 class CustomPeriod extends Period {

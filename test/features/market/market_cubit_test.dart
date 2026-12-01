@@ -117,20 +117,27 @@ void main() {
   group('PreferencesCubit', () {
     test('persiste saldo oculto e tema', () async {
       final store = MemoryPreferences();
-      final cubit = PreferencesCubit(store)
-        ..toggleBalance()
+      final cubit = PreferencesCubit(store, FakeAuthenticator())
         ..setTheme(AppThemeMode.dark)
         ..completeOnboarding();
+      await cubit.toggleBalance();
       expect(store.saved, cubit.state);
-      expect(PreferencesCubit(store).state.hideBalance, isTrue);
-      expect(PreferencesCubit(store).state.onboardingDone, isTrue);
-      cubit.setHideBalance(hide: false);
+      expect(
+        PreferencesCubit(store, FakeAuthenticator()).state.hideBalance,
+        isTrue,
+      );
+      expect(
+        PreferencesCubit(store, FakeAuthenticator()).state.onboardingDone,
+        isTrue,
+      );
+      await cubit.setHideBalance(hide: false);
       expect(store.saved.hideBalance, isFalse);
       await cubit.close();
     });
 
     test('falha ao gravar mantém a escolha', () async {
-      final cubit = PreferencesCubit(_BrokenPreferences())..toggleBalance();
+      final cubit = PreferencesCubit(_BrokenPreferences(), FakeAuthenticator());
+      await cubit.toggleBalance();
       await pumpEventQueue();
       expect(cubit.state.hideBalance, isTrue);
       await cubit.close();

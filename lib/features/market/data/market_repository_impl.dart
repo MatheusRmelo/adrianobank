@@ -3,6 +3,7 @@ import '../../../core/result/cancel_signal.dart';
 import '../../../core/result/guard.dart';
 import '../../../core/result/result.dart';
 import '../../../core/time/clock.dart';
+import '../domain/asset_position.dart';
 import '../domain/market.dart';
 import '../domain/market_repository.dart';
 import 'market_local_datasource.dart';
@@ -24,6 +25,10 @@ class MarketRepositoryImpl implements MarketRepository {
   @override
   Stream<Result<List<Position>>> watchPositions() =>
       guardCacheStream(_local.watchPositions());
+
+  @override
+  Stream<Result<AssetLedger>> watchAsset(CryptoAsset asset) =>
+      guardCacheStream(_local.watchAsset(asset));
 
   @override
   Future<Result<Cached<List<Quote>>>> quotes({

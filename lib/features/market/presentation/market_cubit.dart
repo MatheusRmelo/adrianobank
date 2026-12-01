@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../core/error/failure.dart';
 import '../../../core/result/cancel_signal.dart';
 import '../../../core/result/result.dart';
+import '../domain/asset_position.dart';
 import '../domain/market.dart';
 import '../domain/market_repository.dart';
 import '../domain/portfolio.dart';
@@ -77,6 +78,64 @@ class MarketCubit extends Cubit<MarketState> {
   @override
   Future<void> close() async {
     await _positions.cancel();
+    return super.close();
+  }
+}
+
+class AssetPositionState extends Equatable {
+  const AssetPositionState({this.ledger, this.quote, this.failure});
+
+  final AssetLedger? ledger;
+  final Quote? quote;
+  final Failure? failure;
+
+  AssetPosition? get position => switch (ledger) {
+    final ledger? => AssetPosition.of(ledger, quote),
+    null => null,
+  };
+
+  @override
+  List<Object?> get props => [ledger, quote, failure];
+}
+
+/// Posição em um ativo. Sem cotação, quantidade e custo continuam visíveis.
+class AssetPositionCubit extends Cubit<AssetPositionState> {
+  AssetPositionCubit(this._repository, this._asset)
+    : super(const AssetPositionState()) {
+    _ledger = _repository
+        .watchAsset(_asset)
+        .listen(
+          (result) => emit(
+            AssetPositionState(
+              ledger: result.fold((value) => value, (_) => state.ledger),
+              quote: state.quote,
+              failure: result.failureOrNull,
+            ),
+          ),
+        );
+  }
+
+  final MarketRepository _repository;
+  final CryptoAsset _asset;
+  late final StreamSubscription<Result<AssetLedger>> _ledger;
+
+  Future<void> load() async {
+    final result = await _repository.quotes(force: false);
+    if (isClosed) return;
+    final quotes = result.fold((cached) => cached.value, (_) => <Quote>[]);
+    final quote = quotes.where((quote) => quote.asset == _asset).firstOrNull;
+    emit(
+      AssetPositionState(
+        ledger: state.ledger,
+        quote: quote ?? state.quote,
+        failure: state.failure,
+      ),
+    );
+  }
+
+  @override
+  Future<void> close() async {
+    await _ledger.cancel();
     return super.close();
   }
 }

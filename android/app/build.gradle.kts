@@ -57,6 +57,11 @@ kotlin {
     }
 }
 
+// Tema AppCompat: o diálogo de biometria depende dele até o Android 8.
+dependencies {
+    implementation("androidx.appcompat:appcompat:1.7.1")
+}
+
 flutter {
     source = "../.."
 }

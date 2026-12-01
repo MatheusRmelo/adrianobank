@@ -78,7 +78,12 @@ class LedgerLocalDataSource {
                   ..orderBy(_newestFirst)
                   ..limit(recent))
                 .get();
+        final first = _db.transactions.occurredAt.min();
+        final oldest = await (_db.selectOnly(
+          _db.transactions,
+        )..addColumns([first])).map((row) => row.read(first)).getSingle();
         return LedgerSnapshot(
+          oldest: oldest == null ? null : utcFromMillis(oldest),
           meta: meta.toDomain(),
           sums: await _sums(),
           inRange: [for (final row in inRange) row.toDomain()],

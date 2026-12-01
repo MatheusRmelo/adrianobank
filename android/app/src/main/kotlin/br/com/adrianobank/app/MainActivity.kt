@@ -1,5 +1,6 @@
 package br.com.adrianobank.app
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FragmentActivity: exigido pelo diálogo de biometria.
+class MainActivity : FlutterFragmentActivity()

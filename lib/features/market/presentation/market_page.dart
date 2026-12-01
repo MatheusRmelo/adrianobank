@@ -7,6 +7,7 @@ import '../../../core/widgets/app_theme.dart';
 import '../../../core/widgets/kit.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../preferences/presentation/preferences_cubit.dart';
+import '../../preferences/presentation/privacy.dart';
 import '../domain/market.dart';
 import '../domain/portfolio.dart';
 import 'market_cubit.dart';
@@ -33,14 +34,10 @@ class MarketPage extends StatelessWidget {
     return Scaffold(
       body: Column(
         children: [
-          PageHeader(
+          const PageHeader(
             title: 'Cripto',
             large: true,
-            trailing: RoundButton(
-              icon: hidden ? AppIcons.hide : AppIcons.show,
-              label: hidden ? 'Exibir valores' : 'Ocultar valores',
-              onTap: context.read<PreferencesCubit>().toggleBalance,
-            ),
+            trailing: PrivacyButton(),
           ),
           Expanded(
             child: RefreshIndicator(

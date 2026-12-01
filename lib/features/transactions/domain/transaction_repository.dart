@@ -36,12 +36,16 @@ class LedgerSnapshot {
     required this.sums,
     required this.inRange,
     required this.recent,
+    this.oldest,
   });
 
   final LedgerMeta meta;
   final List<LedgerSum> sums;
   final List<Transaction> inRange;
   final List<Transaction> recent;
+
+  /// Primeira transação conhecida.
+  final DateTime? oldest;
 }
 
 abstract interface class TransactionRepository {

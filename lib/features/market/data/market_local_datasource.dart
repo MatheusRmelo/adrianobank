@@ -1,6 +1,12 @@
 import 'dart:convert';
 
+import 'package:decimal/decimal.dart';
+import 'package:drift/drift.dart' show BooleanExpressionOperators;
+
 import '../../../core/database/app_database.dart';
+import '../../../core/money/money.dart';
+import '../../transactions/domain/transaction.dart';
+import '../domain/asset_position.dart';
 import '../domain/market.dart';
 import 'market_dtos.dart';
 
@@ -18,6 +24,44 @@ class MarketLocalDataSource {
             if (CryptoAsset.byId(row.assetId) case final asset?)
               Position(asset, parseQuantity(row.quantity)),
         ]..sort((a, b) => a.asset.index.compareTo(b.asset.index)),
+      );
+
+  /// Relê tudo a cada sincronização, em uma transação: posição e operações
+  /// nunca são de conjuntos diferentes.
+  Stream<AssetLedger> watchAsset(CryptoAsset asset) => _db
+      .select(_db.ledgerMetas)
+      .watchSingleOrNull()
+      .asyncMap(
+        (_) => _db.transaction(() async {
+          final position = await (_db.select(
+            _db.positions,
+          )..where((t) => t.assetId.equals(asset.id))).getSingleOrNull();
+          final rows =
+              await (_db.select(_db.transactions)..where(
+                    (t) =>
+                        t.assetId.equals(asset.id) &
+                        t.status.equals(TransactionStatus.completed.name),
+                  ))
+                  .get();
+          return AssetLedger(
+            quantity: position == null
+                ? Decimal.zero
+                : parseQuantity(position.quantity),
+            trades: [
+              for (final row in rows)
+                if (row.quantity case final quantity?)
+                  Trade(
+                    isBuy: row.type == TransactionType.debit.name,
+                    quantity: parseQuantity(quantity),
+                    amount: Money(row.amountCents),
+                    at: DateTime.fromMillisecondsSinceEpoch(
+                      row.occurredAt,
+                      isUtc: true,
+                    ),
+                  ),
+            ],
+          );
+        }),
       );
 
   Future<Cached<List<Quote>>?> quotes() => _read('quotes', QuotesDto.parse);

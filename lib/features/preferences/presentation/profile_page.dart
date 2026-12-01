@@ -9,18 +9,21 @@ import '../../../core/widgets/kit.dart';
 import '../../transactions/presentation/sync/sync_cubit.dart';
 import '../domain/preferences.dart';
 import 'preferences_cubit.dart';
+import 'privacy.dart';
 
 /// Privacidade, aparência, dados e, no ambiente dev, o cenário simulado.
 class ProfilePage extends StatefulWidget {
   const ProfilePage({
     required this.formatters,
     required this.onOpenTutorial,
+    required this.onOpenBudgets,
     this.mock,
     super.key,
   });
 
   final Formatters formatters;
   final VoidCallback onOpenTutorial;
+  final VoidCallback onOpenBudgets;
 
   /// `null` fora do ambiente dev.
   final MockController? mock;
@@ -61,10 +64,38 @@ class _ProfilePageState extends State<ProfilePage> {
                 _Row(
                   icon: AppIcons.hide,
                   title: 'Ocultar valores',
-                  subtitle: 'No início e na carteira cripto',
+                  subtitle: 'Em todas as telas do app',
                   toggled: preferences.state.hideBalance,
                   trailing: AppSwitch(value: preferences.state.hideBalance),
-                  onTap: preferences.toggleBalance,
+                  onTap: () async {
+                    final result = await preferences.toggleBalance();
+                    if (context.mounted) reportAuth(context, result);
+                  },
+                ),
+                _Row(
+                  icon: AppIcons.lock,
+                  title: 'Pedir biometria para exibir',
+                  subtitle: 'Ou o bloqueio de tela do aparelho',
+                  toggled: preferences.state.biometricLock,
+                  trailing: AppSwitch(value: preferences.state.biometricLock),
+                  onTap: () async {
+                    final result = await preferences.setBiometricLock(
+                      enabled: !preferences.state.biometricLock,
+                    );
+                    if (context.mounted) reportAuth(context, result);
+                  },
+                ),
+                _section('Planejamento'),
+                _Row(
+                  icon: AppIcons.budget,
+                  title: 'Limites do mês',
+                  subtitle: 'Quanto gastar em cada categoria',
+                  trailing: Icon(
+                    AppIcons.next,
+                    size: 18,
+                    color: context.colors.muted,
+                  ),
+                  onTap: widget.onOpenBudgets,
                 ),
                 _section('Aparência'),
                 Wrap(

@@ -7,7 +7,9 @@ import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/app_theme.dart';
 import '../../../core/widgets/kit.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../preferences/presentation/privacy.dart';
 import '../domain/market.dart';
+import 'asset_position_card.dart';
 import 'market_cubit.dart';
 
 class AssetDetailPage extends StatelessWidget {
@@ -24,23 +26,31 @@ class AssetDetailPage extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     body: Column(
       children: [
-        PageHeader(title: '${asset.label} · ${asset.symbol}'),
+        PageHeader(
+          title: '${asset.label} · ${asset.symbol}',
+          trailing: const PrivacyButton(),
+        ),
         Expanded(
-          child: BlocBuilder<AssetHistoryCubit, AssetHistoryState>(
-            builder: (context, state) {
-              final history = state.history;
-              final failure = state.failure;
-              return SingleChildScrollView(
-                child: history != null
-                    ? _History(history: history, formatters: formatters)
-                    : failure != null
-                    ? MessageView.failure(
-                        failure,
-                        onRetry: context.read<AssetHistoryCubit>().load,
-                      )
-                    : const SkeletonList(count: 3),
-              );
-            },
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                BlocBuilder<AssetHistoryCubit, AssetHistoryState>(
+                  builder: (context, state) {
+                    final history = state.history;
+                    final failure = state.failure;
+                    return history != null
+                        ? _History(history: history, formatters: formatters)
+                        : failure != null
+                        ? MessageView.failure(
+                            failure,
+                            onRetry: context.read<AssetHistoryCubit>().load,
+                          )
+                        : const SkeletonList(count: 3);
+                  },
+                ),
+                AssetPositionCard(asset: asset, formatters: formatters),
+              ],
+            ),
           ),
         ),
       ],

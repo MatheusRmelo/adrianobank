@@ -304,6 +304,7 @@ void main() {
         hideBalance: true,
         theme: AppThemeMode.dark,
         onboardingDone: true,
+        biometricLock: true,
       );
       await SharedPreferencesRepository(store).save(saved);
       expect(SharedPreferencesRepository(store).load(), saved);
