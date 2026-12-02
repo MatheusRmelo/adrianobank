@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/widgets/app_icons.dart';
 import '../core/widgets/app_theme.dart';
+import '../core/widgets/loading.dart';
 import '../core/widgets/state_views.dart';
 import '../features/budgets/presentation/budget_cubit.dart';
 import '../features/preferences/domain/preferences.dart';
@@ -77,6 +78,8 @@ class _AdrianoBankAppState extends State<AdrianoBankApp> {
         supportedLocales: const [_locale],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         routerConfig: _router,
+        builder: (context, child) =>
+            LoadingTimings(minimum: LoadingTimings.app, child: child!),
       ),
     ),
   );

@@ -8,6 +8,7 @@ import '../../../core/money/money.dart';
 import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/app_theme.dart';
 import '../../../core/widgets/kit.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../preferences/presentation/preferences_cubit.dart';
 import '../../preferences/presentation/privacy.dart';
@@ -69,9 +70,12 @@ class BudgetsPage extends StatelessWidget {
           const PageHeader(title: 'Limites do mês', trailing: PrivacyButton()),
           Expanded(
             child: BlocBuilder<BudgetCubit, BudgetState>(
-              builder: (context, state) => ListView(
-                padding: const EdgeInsets.only(bottom: 32),
-                children: _content(context, state, hidden),
+              builder: (context, state) => LoadingGate(
+                loading: state.items == null && state.failure == null,
+                child: ListView(
+                  padding: const EdgeInsets.only(bottom: 32),
+                  children: _content(context, state, hidden),
+                ),
               ),
             ),
           ),

@@ -152,6 +152,8 @@ void main() {
       (LocalAuthExceptionCode.biometricLockout, AuthResult.lockedOut),
       (LocalAuthExceptionCode.noCredentialsSet, AuthResult.unavailable),
       (LocalAuthExceptionCode.userCanceled, AuthResult.denied),
+      (LocalAuthExceptionCode.uiUnavailable, AuthResult.failed),
+      (LocalAuthExceptionCode.deviceError, AuthResult.failed),
     ]) {
       test(code.name, () async {
         expect(
@@ -164,7 +166,7 @@ void main() {
     test('erro inesperado mantém oculto', () async {
       expect(
         await run(() async => throw Exception('plugin')),
-        AuthResult.denied,
+        AuthResult.failed,
       );
     });
   });

@@ -14,6 +14,7 @@ bool reportAuth(BuildContext context, AuthResult result) {
     AuthResult.unavailable =>
       'Cadastre uma biometria ou um bloqueio de tela no aparelho',
     AuthResult.lockedOut => 'Muitas tentativas. Tente de novo mais tarde',
+    AuthResult.failed => 'A verificação não abriu. Tente de novo',
   };
   if (message != null && context.mounted) {
     showToast(context, message, icon: AppIcons.lock);

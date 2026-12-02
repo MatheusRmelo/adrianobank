@@ -6,6 +6,7 @@ import '../../../core/money/money.dart';
 import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/app_theme.dart';
 import '../../../core/widgets/kit.dart';
+import '../../../core/widgets/loading.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../preferences/presentation/privacy.dart';
 import '../domain/market.dart';
@@ -31,25 +32,31 @@ class AssetDetailPage extends StatelessWidget {
           trailing: const PrivacyButton(),
         ),
         Expanded(
-          child: SingleChildScrollView(
-            child: Column(
-              children: [
-                BlocBuilder<AssetHistoryCubit, AssetHistoryState>(
-                  builder: (context, state) {
-                    final history = state.history;
-                    final failure = state.failure;
-                    return history != null
-                        ? _History(history: history, formatters: formatters)
-                        : failure != null
-                        ? MessageView.failure(
-                            failure,
-                            onRetry: context.read<AssetHistoryCubit>().load,
-                          )
-                        : const SkeletonList(count: 3);
-                  },
-                ),
-                AssetPositionCard(asset: asset, formatters: formatters),
-              ],
+          child: LoadingGate(
+            loading: context.select<AssetHistoryCubit, bool>(
+              (cubit) =>
+                  cubit.state.history == null && cubit.state.failure == null,
+            ),
+            child: SingleChildScrollView(
+              child: Column(
+                children: [
+                  BlocBuilder<AssetHistoryCubit, AssetHistoryState>(
+                    builder: (context, state) {
+                      final history = state.history;
+                      final failure = state.failure;
+                      return history != null
+                          ? _History(history: history, formatters: formatters)
+                          : failure != null
+                          ? MessageView.failure(
+                              failure,
+                              onRetry: context.read<AssetHistoryCubit>().load,
+                            )
+                          : const SkeletonList(count: 3);
+                    },
+                  ),
+                  AssetPositionCard(asset: asset, formatters: formatters),
+                ],
+              ),
             ),
           ),
         ),

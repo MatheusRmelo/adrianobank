@@ -124,8 +124,10 @@ GoRouter buildRouter(GetIt di, PreferencesCubit preferences) {
           ),
         ),
       ),
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (context, state, shell) => AppShell(shell),
+        navigatorContainerBuilder: (context, shell, children) =>
+            ShellBranches(index: shell.currentIndex, children: children),
         branches: [
           StatefulShellBranch(
             routes: [

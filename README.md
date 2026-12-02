@@ -87,7 +87,7 @@ Saída: `build/app/outputs/flutter-apk/app-release.apk`. Guarde `symbols/` para 
 
 ## Limitações
 
-- Somente leitura e sem autenticação.
-- Cada sincronização baixa o extrato inteiro.
-- A chave da CoinGecko pode ser extraída do APK.
+- Somente leitura e sem login: a biometria protege a exibição dos valores, não a conta.
+- Cada sincronização baixa o extrato inteiro. Com um backend real, seria incremental (só o que mudou desde a última versão).
+- A chave da CoinGecko vai no APK e pode ser extraída. Em produção, as chamadas passariam por um backend próprio, que guarda a chave.
 - Testado em Android; o projeto iOS existe, mas não foi compilado.

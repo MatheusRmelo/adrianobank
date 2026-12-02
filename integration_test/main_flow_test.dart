@@ -10,6 +10,7 @@ import 'package:adrianobank/core/storage/secure_store.dart';
 import 'package:adrianobank/core/time/clock.dart';
 import 'package:adrianobank/features/preferences/domain/authenticator.dart';
 import 'package:adrianobank/core/widgets/kit.dart';
+import 'package:adrianobank/core/widgets/loading.dart';
 import 'package:adrianobank/features/preferences/data/shared_preferences_repository.dart';
 import 'package:adrianobank/features/transactions/presentation/transaction_tile.dart';
 import 'package:drift/native.dart';
@@ -94,8 +95,13 @@ void main() {
     return dependencies<MockController>();
   }
 
+  // Espera também o indicador de entrada sumir: antes disso a tela não
+  // aceita toques.
   Future<void> waitFor(WidgetTester tester, Finder finder) async {
-    for (var i = 0; i < 100 && finder.evaluate().isEmpty; i++) {
+    bool ready() =>
+        finder.evaluate().isNotEmpty &&
+        find.byType(AppSpinner).evaluate().isEmpty;
+    for (var i = 0; i < 100 && !ready(); i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(finder, findsWidgets);

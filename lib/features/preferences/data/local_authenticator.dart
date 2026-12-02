@@ -26,11 +26,15 @@ class LocalAuthenticator implements Authenticator {
         LocalAuthExceptionCode.noCredentialsSet ||
         LocalAuthExceptionCode.noBiometricHardware ||
         LocalAuthExceptionCode.noBiometricsEnrolled => AuthResult.unavailable,
-        _ => AuthResult.denied,
+        LocalAuthExceptionCode.userCanceled ||
+        LocalAuthExceptionCode.systemCanceled ||
+        LocalAuthExceptionCode.timeout ||
+        LocalAuthExceptionCode.userRequestedFallback => AuthResult.denied,
+        _ => AuthResult.failed,
       };
     } on Exception {
       // Na dúvida, o valor continua oculto.
-      return AuthResult.denied;
+      return AuthResult.failed;
     }
   }
 }

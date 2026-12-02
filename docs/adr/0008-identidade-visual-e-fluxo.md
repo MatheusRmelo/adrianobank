@@ -13,3 +13,5 @@
 **Consequência.** `StatementBloc` fica acima das abas, para que os atalhos filtrem o mesmo extrato. `MaterialApp` e `Scaffold` continuam como infraestrutura (acessibilidade, rotas e teclado).
 
 **Referências.** Padrões públicos de apps bancários brasileiros (saldo no topo, atalhos, extrato a um toque). Nenhuma marca, cor ou tela foi copiada.
+
+**Movimento.** Um único indicador desliza na barra inferior até a aba escolhida. Ao entrar numa aba ou numa tela, um indicador de carregamento aparece por 600 ms, mesmo com os dados já em cache, e o conteúdo entra deslizando do lado de onde veio. Sem esse tempo mínimo, a troca era instantânea e parecia um corte. As abas continuam montadas por baixo, então filtros e rolagem se mantêm. Com "remover animações" ligado no sistema, nada desliza e o indicador fica parado. Testes de widget e goldens rodam sem o tempo mínimo.

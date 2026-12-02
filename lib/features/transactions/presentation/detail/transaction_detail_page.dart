@@ -11,6 +11,7 @@ import '../../../../core/share/image_sharer.dart';
 import '../../../../core/widgets/app_icons.dart';
 import '../../../../core/widgets/app_theme.dart';
 import '../../../../core/widgets/kit.dart';
+import '../../../../core/widgets/loading.dart';
 import '../../../../core/widgets/state_views.dart';
 import '../../../preferences/presentation/preferences_cubit.dart';
 import '../../../preferences/presentation/privacy.dart';
@@ -40,25 +41,29 @@ class TransactionDetailPage extends StatelessWidget {
         const PageHeader(title: 'Comprovante', trailing: PrivacyButton()),
         Expanded(
           child: BlocBuilder<TransactionDetailCubit, TransactionDetailState>(
-            builder: (context, state) => SingleChildScrollView(
-              child: switch (state) {
-                DetailLoading() => const SkeletonList(),
-                DetailNotFound() => const MessageView(
-                  icon: AppIcons.searchEmpty,
-                  title: 'Transação não encontrada',
-                  message: 'Ela pode ter sido removida na última atualização.',
-                ),
-                DetailFailure(:final failure) => MessageView.failure(
-                  failure,
-                  onRetry: context.read<TransactionDetailCubit>().load,
-                ),
-                DetailReady(:final transaction) => _Receipt(
-                  transaction: transaction,
-                  formatters: formatters,
-                  sharer: sharer,
-                  onOpenSimilar: () => onOpenSimilar(transaction),
-                ),
-              },
+            builder: (context, state) => LoadingGate(
+              loading: state is DetailLoading,
+              child: SingleChildScrollView(
+                child: switch (state) {
+                  DetailLoading() => const SkeletonList(),
+                  DetailNotFound() => const MessageView(
+                    icon: AppIcons.searchEmpty,
+                    title: 'Transação não encontrada',
+                    message:
+                        'Ela pode ter sido removida na última atualização.',
+                  ),
+                  DetailFailure(:final failure) => MessageView.failure(
+                    failure,
+                    onRetry: context.read<TransactionDetailCubit>().load,
+                  ),
+                  DetailReady(:final transaction) => _Receipt(
+                    transaction: transaction,
+                    formatters: formatters,
+                    sharer: sharer,
+                    onOpenSimilar: () => onOpenSimilar(transaction),
+                  ),
+                },
+              ),
             ),
           ),
         ),
