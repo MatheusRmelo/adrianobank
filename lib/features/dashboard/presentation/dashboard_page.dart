@@ -21,6 +21,7 @@ import '../domain/get_dashboard.dart';
 import 'dashboard_bloc.dart';
 import 'dashboard_hero.dart';
 import 'spending_card.dart';
+import '../../../l10n/l10n.dart';
 
 class DashboardPage extends StatelessWidget {
   const DashboardPage({
@@ -106,7 +107,7 @@ class DashboardPage extends StatelessWidget {
         SliverToBoxAdapter(
           child: NoticeBanner(
             icon: AppIcons.error,
-            message: failureMessage(failure),
+            message: failureMessage(context, failure),
           ),
         ),
       SliverToBoxAdapter(
@@ -185,9 +186,9 @@ class DashboardPage extends StatelessWidget {
         sliver: SliverToBoxAdapter(
           child: Row(
             children: [
-              const Expanded(child: SectionTitle('Últimas transações')),
+              Expanded(child: SectionTitle(context.l10n.recentTransactions)),
               LinkButton(
-                label: 'Ver todas',
+                label: context.l10n.seeAll,
                 onTap: () => onOpenStatement(const TransactionFilter()),
               ),
             ],
@@ -195,11 +196,11 @@ class DashboardPage extends StatelessWidget {
         ),
       ),
       if (data.recent.isEmpty)
-        const SliverToBoxAdapter(
+        SliverToBoxAdapter(
           child: MessageView(
             icon: AppIcons.statement,
-            title: 'Nenhuma transação ainda',
-            message: 'Suas movimentações vão aparecer aqui.',
+            title: context.l10n.noTransactionsTitle,
+            message: context.l10n.noTransactionsMessage,
           ),
         )
       else
@@ -260,7 +261,7 @@ class _Shortcuts extends StatelessWidget {
       _item(
         context,
         AppIcons.income,
-        'Recebidos',
+        context.l10n.chipReceived,
         () => onOpenStatement(
           const TransactionFilter(types: {TransactionType.credit}),
         ),
@@ -268,7 +269,7 @@ class _Shortcuts extends StatelessWidget {
       _item(
         context,
         AppIcons.expense,
-        'Enviados',
+        context.l10n.chipSent,
         () => onOpenStatement(
           const TransactionFilter(types: {TransactionType.debit}),
         ),
@@ -276,12 +277,12 @@ class _Shortcuts extends StatelessWidget {
       _item(
         context,
         AppIcons.pending,
-        'Pendentes',
+        context.l10n.chipPending,
         () => onOpenStatement(
           const TransactionFilter(statuses: {TransactionStatus.pending}),
         ),
       ),
-      _item(context, AppIcons.crypto, 'Minha cripto', onOpenCrypto),
+      _item(context, AppIcons.crypto, context.l10n.myCrypto, onOpenCrypto),
     ],
   );
 

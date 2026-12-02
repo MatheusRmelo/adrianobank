@@ -15,13 +15,15 @@ import '../features/preferences/presentation/preferences_cubit.dart';
 import '../features/transactions/presentation/statement/statement_bloc.dart';
 import '../features/transactions/presentation/sync/sync_cubit.dart';
 import 'router.dart';
-
-const _locale = Locale('pt', 'BR');
+import '../l10n/l10n.dart';
 
 class AdrianoBankApp extends StatefulWidget {
-  const AdrianoBankApp({required this.dependencies, super.key});
+  const AdrianoBankApp({required this.dependencies, this.locale, super.key});
 
   final GetIt dependencies;
+
+  /// Nulo segue o aparelho; testes fixam o idioma.
+  final Locale? locale;
 
   @override
   State<AdrianoBankApp> createState() => _AdrianoBankAppState();
@@ -65,7 +67,7 @@ class _AdrianoBankAppState extends State<AdrianoBankApp> {
     child: BlocSelector<PreferencesCubit, Preferences, AppThemeMode>(
       selector: (preferences) => preferences.theme,
       builder: (context, theme) => MaterialApp.router(
-        title: 'AdrianoBank',
+        onGenerateTitle: (context) => context.l10n.appTitle,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
@@ -74,9 +76,10 @@ class _AdrianoBankAppState extends State<AdrianoBankApp> {
           AppThemeMode.light => ThemeMode.light,
           AppThemeMode.dark => ThemeMode.dark,
         },
-        locale: _locale,
-        supportedLocales: const [_locale],
-        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        locale: widget.locale,
+        supportedLocales: L10n.supportedLocales,
+        localizationsDelegates: appLocalizations,
+        localeResolutionCallback: resolveLocale,
         routerConfig: _router,
         builder: (context, child) =>
             LoadingTimings(minimum: LoadingTimings.app, child: child!),
@@ -87,22 +90,28 @@ class _AdrianoBankAppState extends State<AdrianoBankApp> {
 
 /// Exibida quando o app não pode iniciar (ex.: ambiente mal configurado).
 class StartupErrorApp extends StatelessWidget {
-  const StartupErrorApp({required this.message, super.key});
+  const StartupErrorApp({this.message, super.key});
 
-  final String message;
+  /// Nulo: mensagem genérica, no idioma do aparelho.
+  final String? message;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
     theme: AppTheme.light,
     darkTheme: AppTheme.dark,
     debugShowCheckedModeBanner: false,
+    supportedLocales: L10n.supportedLocales,
+    localizationsDelegates: appLocalizations,
+    localeResolutionCallback: resolveLocale,
     home: Scaffold(
       body: Center(
         child: SingleChildScrollView(
-          child: MessageView(
-            icon: AppIcons.warning,
-            title: 'Não foi possível iniciar o app',
-            message: message,
+          child: Builder(
+            builder: (context) => MessageView(
+              icon: AppIcons.warning,
+              title: context.l10n.startupFailedTitle,
+              message: message ?? context.l10n.startupRestart,
+            ),
           ),
         ),
       ),

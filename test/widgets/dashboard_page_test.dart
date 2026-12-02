@@ -25,6 +25,8 @@ import '../helpers/fakes.dart';
 import '../helpers/mocks.dart';
 import 'pump.dart';
 
+import 'package:adrianobank/l10n/l10n.dart';
+
 class _Bloc extends MockBloc<DashboardRequested, DashboardState>
     implements DashboardBloc {}
 
@@ -61,6 +63,7 @@ void main() {
     VoidCallback? onBudgets,
     List<BudgetStatus> budgets = const [],
     FakeAuthenticator? authenticator,
+    Locale locale = defaultLocale,
   }) async {
     final bloc = _Bloc();
     when(() => bloc.state).thenReturn(state);
@@ -69,7 +72,7 @@ void main() {
     await pumpPage(
       tester,
       DashboardPage(
-        formatters: formatters,
+        formatters: formatters.forLanguage(locale.languageCode),
         periods: periods,
         onOpenTransaction: onOpen ?? (_) {},
         onOpenStatement: onStatement ?? (_) {},
@@ -86,6 +89,7 @@ void main() {
       preferences: preferences,
       dark: dark,
       textScale: textScale,
+      locale: locale,
     );
     return bloc;
   }
@@ -135,6 +139,18 @@ void main() {
     expect(find.textContaining('R\$ 10,00 já reservados'), findsOneWidget);
     // Total de saídas, categoria e a própria transação coincidem.
     expect(find.text('R\$ 1.234,56'), findsWidgets);
+  });
+
+  testWidgets('em inglês: textos e formato de dinheiro', (tester) async {
+    await pump(
+      tester,
+      DashboardState(data: data()),
+      locale: const Locale('en'),
+    );
+    expect(find.text('Available balance'), findsOneWidget);
+    expect(find.text('R\$ 5,000.50'), findsOneWidget);
+    expect(find.textContaining('R\$ 10.00 already reserved'), findsOneWidget);
+    expect(find.text('Saldo disponível'), findsNothing);
   });
 
   testWidgets('ocultar esconde valores, inclusive do leitor de tela', (

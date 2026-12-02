@@ -25,7 +25,7 @@ class PreferencesCubit extends Cubit<Preferences> {
   /// Ocultar é sempre livre; exibir passa pelo bloqueio.
   Future<AuthResult> setHideBalance({required bool hide}) async {
     if (!hide && state.hideBalance && state.biometricLock) {
-      final result = await _authenticate('Confirme para exibir seus valores');
+      final result = await _authenticate(AuthPurpose.showValues);
       if (result != AuthResult.success || isClosed) return result;
     }
     _update(state.copyWith(hideBalance: hide));
@@ -35,9 +35,7 @@ class PreferencesCubit extends Cubit<Preferences> {
   /// Ligar e desligar exigem autenticação: senão bastaria desligar para ver.
   Future<AuthResult> setBiometricLock({required bool enabled}) async {
     final result = await _authenticate(
-      enabled
-          ? 'Confirme para ligar o bloqueio'
-          : 'Confirme para desligar o bloqueio',
+      enabled ? AuthPurpose.enableLock : AuthPurpose.disableLock,
     );
     if (result == AuthResult.success && !isClosed) {
       _update(state.copyWith(biometricLock: enabled));
@@ -56,9 +54,9 @@ class PreferencesCubit extends Cubit<Preferences> {
 
   void setTheme(AppThemeMode theme) => _update(state.copyWith(theme: theme));
 
-  Future<AuthResult> _authenticate(String reason) =>
+  Future<AuthResult> _authenticate(AuthPurpose purpose) =>
       _authenticating ??= _authenticator
-          .authenticate(reason)
+          .authenticate(purpose)
           .whenComplete(() => _authenticating = null);
 
   void _update(Preferences next) {

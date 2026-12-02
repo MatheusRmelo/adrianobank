@@ -16,6 +16,8 @@ import '../helpers/fake_http.dart';
 import '../helpers/fakes.dart';
 import '../helpers/mocks.dart';
 
+import 'package:adrianobank/l10n/l10n.dart';
+
 /// App completo com dados determinísticos, relógio e fuso fixos.
 /// Atualizar: flutter test --tags golden --update-goldens (no Windows).
 void main() {
@@ -67,7 +69,9 @@ void main() {
           clock: FakeClock(),
           zone: const FakeZone(),
         );
-        await tester.pumpWidget(AdrianoBankApp(dependencies: dependencies));
+        await tester.pumpWidget(
+          AdrianoBankApp(dependencies: dependencies, locale: defaultLocale),
+        );
         await settle(tester);
       }
 

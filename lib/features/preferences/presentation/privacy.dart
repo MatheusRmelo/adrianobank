@@ -5,16 +5,16 @@ import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/kit.dart';
 import '../domain/authenticator.dart';
 import 'preferences_cubit.dart';
+import '../../../l10n/l10n.dart';
 
 /// Mostra o motivo quando a autenticação não libera. Devolve se liberou.
 bool reportAuth(BuildContext context, AuthResult result) {
   final message = switch (result) {
     AuthResult.success => null,
-    AuthResult.denied => 'Não foi possível confirmar que é você',
-    AuthResult.unavailable =>
-      'Cadastre uma biometria ou um bloqueio de tela no aparelho',
-    AuthResult.lockedOut => 'Muitas tentativas. Tente de novo mais tarde',
-    AuthResult.failed => 'A verificação não abriu. Tente de novo',
+    AuthResult.denied => context.l10n.authDenied,
+    AuthResult.unavailable => context.l10n.authUnavailable,
+    AuthResult.lockedOut => context.l10n.authLockedOut,
+    AuthResult.failed => context.l10n.authFailed,
   };
   if (message != null && context.mounted) {
     showToast(context, message, icon: AppIcons.lock);
@@ -36,7 +36,7 @@ class PrivacyButton extends StatelessWidget {
     );
     return RoundButton(
       icon: hidden ? AppIcons.hide : AppIcons.show,
-      label: hidden ? 'Exibir valores' : 'Ocultar valores',
+      label: hidden ? context.l10n.showValues : context.l10n.hideValues,
       foreground: foreground,
       background: background,
       onTap: () async {

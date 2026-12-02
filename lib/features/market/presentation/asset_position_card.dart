@@ -10,6 +10,7 @@ import '../../preferences/presentation/preferences_cubit.dart';
 import '../domain/asset_position.dart';
 import '../domain/market.dart';
 import 'market_cubit.dart';
+import '../../../l10n/l10n.dart';
 
 /// Sua posição no ativo. Dado ausente aparece como indisponível, nunca zero.
 class AssetPositionCard extends StatelessWidget {
@@ -39,17 +40,17 @@ class AssetPositionCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionTitle('Sua posição'),
+                SectionTitle(context.l10n.yourPosition),
                 const SizedBox(height: 8),
                 _row(
                   context,
-                  'Quantidade',
+                  context.l10n.fieldQuantity,
                   '${formatters.quantity(position.quantity)} ${asset.symbol}',
                   hidden,
                 ),
                 _row(
                   context,
-                  'Preço médio',
+                  context.l10n.averagePrice,
                   position.averagePrice == null
                       ? null
                       : formatters.money(position.averagePrice!),
@@ -57,7 +58,7 @@ class AssetPositionCard extends StatelessWidget {
                 ),
                 _row(
                   context,
-                  'Total investido',
+                  context.l10n.totalInvested,
                   position.cost == null
                       ? null
                       : formatters.money(position.cost!),
@@ -65,7 +66,7 @@ class AssetPositionCard extends StatelessWidget {
                 ),
                 _row(
                   context,
-                  'Vale hoje',
+                  context.l10n.worthToday,
                   position.value == null
                       ? null
                       : formatters.money(position.value!),
@@ -73,7 +74,7 @@ class AssetPositionCard extends StatelessWidget {
                 ),
                 _row(
                   context,
-                  'Resultado',
+                  context.l10n.result,
                   _result(position),
                   hidden,
                   color: switch (position.result?.cents) {
@@ -84,8 +85,7 @@ class AssetPositionCard extends StatelessWidget {
                 ),
                 if (position.cost == null)
                   Text(
-                    'As compras registradas não explicam toda a quantidade, '
-                    'então não calculamos o preço médio.',
+                    context.l10n.positionUnexplained,
                     style: context.texts.bodySmall?.copyWith(
                       color: context.colors.muted,
                     ),
@@ -132,7 +132,7 @@ class AssetPositionCard extends StatelessWidget {
             flex: 6,
             child: value == null
                 ? Text(
-                    'Indisponível',
+                    context.l10n.unavailable,
                     textAlign: TextAlign.end,
                     style: context.texts.labelMedium,
                   )

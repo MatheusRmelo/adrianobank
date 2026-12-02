@@ -2,11 +2,12 @@ import 'package:flutter/widgets.dart';
 
 import '../../../core/widgets/app_icons.dart';
 import '../domain/transaction.dart';
+import '../../../l10n/l10n.dart';
 
 extension TransactionTypeLabel on TransactionType {
-  String get label => switch (this) {
-    TransactionType.credit => 'Entrada',
-    TransactionType.debit => 'Saída',
+  String labelIn(L10n l10n) => switch (this) {
+    TransactionType.credit => l10n.typeCredit,
+    TransactionType.debit => l10n.typeDebit,
   };
 
   IconData get icon => switch (this) {
@@ -20,12 +21,12 @@ extension TransactionStatusLabel on TransactionStatus {
   bool get isVoid =>
       this == TransactionStatus.failed || this == TransactionStatus.refunded;
 
-  String get label => switch (this) {
-    TransactionStatus.completed => 'Concluída',
-    TransactionStatus.pending => 'Pendente',
-    TransactionStatus.failed => 'Falha',
-    TransactionStatus.refunded => 'Estornada',
-    TransactionStatus.unknown => 'Em análise',
+  String labelIn(L10n l10n) => switch (this) {
+    TransactionStatus.completed => l10n.statusCompleted,
+    TransactionStatus.pending => l10n.statusPending,
+    TransactionStatus.failed => l10n.statusFailed,
+    TransactionStatus.refunded => l10n.statusRefunded,
+    TransactionStatus.unknown => l10n.statusUnknown,
   };
 
   IconData get icon => switch (this) {
@@ -38,16 +39,16 @@ extension TransactionStatusLabel on TransactionStatus {
 }
 
 extension TransactionCategoryLabel on TransactionCategory {
-  String get label => switch (this) {
-    TransactionCategory.salary => 'Salário',
-    TransactionCategory.transfer => 'Transferência',
-    TransactionCategory.food => 'Alimentação',
-    TransactionCategory.transport => 'Transporte',
-    TransactionCategory.home => 'Moradia',
-    TransactionCategory.leisure => 'Lazer',
-    TransactionCategory.health => 'Saúde',
-    TransactionCategory.crypto => 'Cripto',
-    TransactionCategory.other => 'Outros',
+  String labelIn(L10n l10n) => switch (this) {
+    TransactionCategory.salary => l10n.categorySalary,
+    TransactionCategory.transfer => l10n.categoryTransfer,
+    TransactionCategory.food => l10n.categoryFood,
+    TransactionCategory.transport => l10n.categoryTransport,
+    TransactionCategory.home => l10n.categoryHome,
+    TransactionCategory.leisure => l10n.categoryLeisure,
+    TransactionCategory.health => l10n.categoryHealth,
+    TransactionCategory.crypto => l10n.categoryCrypto,
+    TransactionCategory.other => l10n.categoryOther,
   };
 }
 
@@ -66,29 +67,27 @@ extension TransactionCategoryIcon on TransactionCategory {
 }
 
 /// O que o status significa para o saldo, em linguagem simples.
-String statusExplanation(Transaction tx) => switch ((tx.type, tx.status)) {
-  (TransactionType.credit, TransactionStatus.completed) =>
-    'O valor entrou no seu saldo.',
-  (TransactionType.debit, TransactionStatus.completed) =>
-    'O valor saiu do seu saldo.',
-  (TransactionType.credit, TransactionStatus.pending) =>
-    'O valor ainda não entrou no seu saldo.',
-  (TransactionType.debit, TransactionStatus.pending) =>
-    'O valor já está reservado no seu saldo.',
-  (_, TransactionStatus.failed) =>
-    'A transação não foi concluída. Seu saldo não mudou.',
-  (_, TransactionStatus.refunded) =>
-    'O valor foi estornado. Seu saldo não mudou.',
-  (_, TransactionStatus.unknown) =>
-    'Ainda não sabemos o resultado. Seu saldo não mudou.',
-};
+String statusExplanation(L10n l10n, Transaction tx) =>
+    switch ((tx.type, tx.status)) {
+      (TransactionType.credit, TransactionStatus.completed) =>
+        l10n.explainCreditCompleted,
+      (TransactionType.debit, TransactionStatus.completed) =>
+        l10n.explainDebitCompleted,
+      (TransactionType.credit, TransactionStatus.pending) =>
+        l10n.explainCreditPending,
+      (TransactionType.debit, TransactionStatus.pending) =>
+        l10n.explainDebitPending,
+      (_, TransactionStatus.failed) => l10n.explainFailed,
+      (_, TransactionStatus.refunded) => l10n.explainRefunded,
+      (_, TransactionStatus.unknown) => l10n.explainUnknown,
+    };
 
-String methodLabel(String method) => switch (method) {
-  'pix' => 'Pix',
-  'ted' => 'TED',
-  'boleto' => 'Boleto',
-  'debito' => 'Cartão de débito',
-  'credito' => 'Cartão de crédito',
-  'saldo' => 'Saldo em conta',
-  _ => 'Outro',
+String methodLabel(L10n l10n, String method) => switch (method) {
+  'pix' => l10n.methodPix,
+  'ted' => l10n.methodTed,
+  'boleto' => l10n.methodBoleto,
+  'debito' => l10n.methodDebit,
+  'credito' => l10n.methodCredit,
+  'saldo' => l10n.methodBalance,
+  _ => l10n.methodOther,
 };

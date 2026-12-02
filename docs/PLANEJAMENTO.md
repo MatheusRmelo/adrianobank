@@ -310,7 +310,7 @@ Commits em Conventional Commits. APK publicado em GitHub Releases, e símbolos g
 | 7 | Qualidade | Integração, acessibilidade e DevTools em modo profile |
 | 8 | Entrega | APK testado em aparelho, README, ADRs e cobertura |
 
-Testes são escritos dentro de cada etapa. Diferenciais feitos: golden tests e biometria. Não feitos: flavors Android, internacionalização e observabilidade. Certificate pinning fica fora: em API de terceiros, a rotação do certificado pode derrubar o app.
+Testes são escritos dentro de cada etapa. Diferenciais feitos: golden tests, biometria, flavors Android, certificate pinning, Sentry e internacionalização (pt-BR e inglês). Ver ADRs 9 a 11.
 
 ### Pendências encontradas no projeto
 

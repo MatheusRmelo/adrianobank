@@ -18,6 +18,7 @@ import '../../../preferences/presentation/privacy.dart';
 import '../../domain/transaction.dart';
 import '../transaction_labels.dart';
 import 'transaction_detail_cubit.dart';
+import '../../../../l10n/l10n.dart';
 
 class TransactionDetailPage extends StatelessWidget {
   const TransactionDetailPage({
@@ -38,7 +39,10 @@ class TransactionDetailPage extends StatelessWidget {
     backgroundColor: context.colors.surface,
     body: Column(
       children: [
-        const PageHeader(title: 'Comprovante', trailing: PrivacyButton()),
+        PageHeader(
+          title: context.l10n.receiptTitle,
+          trailing: const PrivacyButton(),
+        ),
         Expanded(
           child: BlocBuilder<TransactionDetailCubit, TransactionDetailState>(
             builder: (context, state) => LoadingGate(
@@ -46,11 +50,10 @@ class TransactionDetailPage extends StatelessWidget {
               child: SingleChildScrollView(
                 child: switch (state) {
                   DetailLoading() => const SkeletonList(),
-                  DetailNotFound() => const MessageView(
+                  DetailNotFound() => MessageView(
                     icon: AppIcons.searchEmpty,
-                    title: 'Transação não encontrada',
-                    message:
-                        'Ela pode ter sido removida na última atualização.',
+                    title: context.l10n.txNotFoundTitle,
+                    message: context.l10n.txNotFoundMessage,
                   ),
                   DetailFailure(:final failure) => MessageView.failure(
                     failure,
@@ -116,17 +119,13 @@ class _ReceiptState extends State<_Receipt> {
           bytes != null &&
           await widget.sharer.sharePng(
             bytes,
-            'comprovante-${transaction.id}.png',
+            context.l10n.receiptFile(transaction.id),
             origin: box is RenderBox
                 ? box.localToGlobal(Offset.zero) & box.size
                 : null,
           );
       if (!shared && mounted) {
-        showToast(
-          context,
-          'Não foi possível compartilhar',
-          icon: AppIcons.error,
-        );
+        showToast(context, context.l10n.shareFailed, icon: AppIcons.error);
       }
     } finally {
       _sharing = false;
@@ -146,21 +145,21 @@ class _ReceiptState extends State<_Receipt> {
   }
 
   /// Rótulo, valor e se é sensível.
-  List<(String, String, bool)> get _fields {
+  List<(String, String, bool)> _fields(L10n l10n) {
     final tx = transaction;
     final trade = tx.trade;
     final counterparty = tx.counterparty;
     return [
-      ('Tipo', tx.type.label, false),
-      ('Data e hora', formatters.dateTime(tx.occurredAt), false),
-      ('Categoria', tx.category.label, false),
-      ('Forma', methodLabel(tx.method), false),
-      if (counterparty != null) ('Origem/destino', counterparty, false),
+      (l10n.fieldType, tx.type.labelIn(l10n), false),
+      (l10n.fieldDateTime, formatters.dateTime(tx.occurredAt), false),
+      (l10n.fieldCategory, tx.category.labelIn(l10n), false),
+      (l10n.fieldMethod, methodLabel(l10n, tx.method), false),
+      if (counterparty != null) (l10n.fieldCounterparty, counterparty, false),
       if (trade != null) ...[
-        ('Quantidade', formatters.quantity(trade.quantity), true),
-        ('Preço unitário', formatters.money(trade.unitPrice), true),
+        (l10n.fieldQuantity, formatters.quantity(trade.quantity), true),
+        (l10n.fieldUnitPrice, formatters.money(trade.unitPrice), true),
       ],
-      ('Identificador', tx.id, false),
+      (l10n.fieldId, tx.id, false),
     ];
   }
 
@@ -243,7 +242,9 @@ class _ReceiptState extends State<_Receipt> {
                       const SizedBox(height: 20),
                       _Status(transaction: tx),
                       const SizedBox(height: 12),
-                      for (final (label, value, sensitive) in _fields)
+                      for (final (label, value, sensitive) in _fields(
+                        context.l10n,
+                      ))
                         _Field(
                           label: label,
                           value: value,
@@ -259,21 +260,20 @@ class _ReceiptState extends State<_Receipt> {
           AppButton(
             key: _shareButton,
             icon: AppIcons.share,
-            label: 'Compartilhar comprovante',
+            label: context.l10n.shareReceipt,
             onTap: () => unawaited(_share()),
           ),
           const SizedBox(height: 10),
           AppButton(
             key: const Key('copy'),
             icon: AppIcons.copy,
-            label: 'Copiar identificador',
+            label: context.l10n.copyId,
             tone: ButtonTone.outline,
-            onTap: () =>
-                copyToClipboard(context, tx.id, 'Identificador copiado'),
+            onTap: () => copyToClipboard(context, tx.id, context.l10n.idCopied),
           ),
           const SizedBox(height: 4),
           LinkButton(
-            label: 'Ver transações parecidas',
+            label: context.l10n.similarTransactions,
             onTap: widget.onOpenSimilar,
           ),
         ],
@@ -312,9 +312,12 @@ class _Status extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(status.label, style: context.texts.labelMedium),
                   Text(
-                    statusExplanation(transaction),
+                    status.labelIn(context.l10n),
+                    style: context.texts.labelMedium,
+                  ),
+                  Text(
+                    statusExplanation(context.l10n, transaction),
                     style: context.texts.bodySmall,
                   ),
                 ],

@@ -9,19 +9,20 @@ import '../../../core/widgets/state_views.dart';
 import '../../transactions/presentation/transaction_labels.dart';
 import '../domain/budget.dart';
 import 'budget_cubit.dart';
+import '../../../l10n/l10n.dart';
 
 extension BudgetLabels on BudgetStatus {
-  String describe(Formatters formatters, {required bool hidden}) =>
+  String describe(L10n l10n, Formatters formatters, {required bool hidden}) =>
       switch (level) {
         BudgetLevel.exceeded =>
           hidden
-              ? 'Passou do limite'
-              : 'Passou ${formatters.money(-remaining)} do limite',
-        BudgetLevel.reached => 'Chegou ao limite',
+              ? l10n.budgetExceededHidden
+              : l10n.budgetExceeded(formatters.money(-remaining)),
+        BudgetLevel.reached => l10n.budgetReached,
         BudgetLevel.near || BudgetLevel.ok =>
           hidden
-              ? '$percent% usado'
-              : '$percent% usado, restam ${formatters.money(remaining)}',
+              ? l10n.budgetUsedHidden(percent)
+              : l10n.budgetUsed(percent, formatters.money(remaining)),
       };
 }
 
@@ -72,10 +73,12 @@ class BudgetCard extends StatelessWidget {
                 ? _line(
                     context,
                     AppIcons.budget,
-                    items.isEmpty ? 'Crie limites de gasto' : 'Limites do mês',
                     items.isEmpty
-                        ? 'Escolha quanto gastar em cada categoria'
-                        : 'Tudo dentro do planejado',
+                        ? context.l10n.createBudgets
+                        : context.l10n.monthBudgets,
+                    items.isEmpty
+                        ? context.l10n.chooseBudgets
+                        : context.l10n.budgetsOnTrack,
                   )
                 : Column(
                     spacing: 14,
@@ -84,8 +87,12 @@ class BudgetCard extends StatelessWidget {
                         _line(
                           context,
                           item.category.icon,
-                          item.category.label,
-                          item.describe(formatters, hidden: hidden),
+                          item.category.labelIn(context.l10n),
+                          item.describe(
+                            context.l10n,
+                            formatters,
+                            hidden: hidden,
+                          ),
                           last: item == alerts.first,
                         ),
                     ],
@@ -168,7 +175,10 @@ class BudgetAmount extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PrivateText(
-    '${formatters.money(status.spent)} de ${formatters.money(status.limit)}',
+    context.l10n.spentOfLimit(
+      formatters.money(status.spent),
+      formatters.money(status.limit),
+    ),
     hidden: hidden,
     style: context.texts.bodySmall?.copyWith(color: context.colors.muted),
   );

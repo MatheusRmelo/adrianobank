@@ -22,7 +22,7 @@ Valores reais ficam em `env/*.json`, ignorados pelo Git.
 
 ```bash
 cp env/dev.example.json env/dev.json
-cp env/remote.example.json env/remote.json   # preencha API_KEY
+cp env/remote.example.json env/remote.json   # preencha API_KEY (e SENTRY_DSN, opcional)
 flutter pub get
 ```
 
@@ -31,11 +31,21 @@ flutter pub get
 | `dev` | simulado | simuladas | não precisa |
 | `remote` | simulado | CoinGecko | [chave Demo](https://docs.coingecko.com/docs/setting-up-your-api-key) |
 
+No Android, cada ambiente é um flavor com pacote próprio, e os dois podem ficar instalados juntos:
+
+| Flavor | Pacote | Nome | Arquivo de ambiente |
+|---|---|---|---|
+| `dev` | `br.com.adrianobank.app.dev` | AdrianoBank Dev | `env/dev.json` |
+| `prod` | `br.com.adrianobank.app` | AdrianoBank | `env/remote.json` |
+
+O flavor `prod` se recusa a abrir com dados simulados. `SENTRY_DSN` vazio desliga o envio de erros ([ADR 10](docs/adr/0010-flavors-pinning-e-observabilidade.md)).
+
 ## Executar
 
 ```bash
-flutter run --dart-define-from-file=env/dev.json
-flutter run --dart-define-from-file=env/remote.json
+flutter run --flavor dev --dart-define-from-file=env/dev.json
+flutter run --flavor prod --dart-define-from-file=env/remote.json
+flutter run -d windows --dart-define-from-file=env/dev.json   # desktop não tem flavor
 ```
 
 Em `dev`, **Início → Perfil e ajustes** permite simular rede lenta, 429, erro 500, resposta inválida e offline.
@@ -49,7 +59,7 @@ flutter analyze --fatal-infos
 flutter test --exclude-tags golden --coverage
 dart run tool/check_coverage.dart 70      # gera coverage/summary.md
 flutter test --tags golden                 # somente no Windows
-flutter test integration_test -d <dispositivo> --dart-define-from-file=env/dev.json
+flutter test integration_test -d <android> --flavor dev --dart-define-from-file=env/dev.json
 ```
 
 | Camada | Linhas | Cobertura |
@@ -75,15 +85,15 @@ O CI publica o relatório completo como artefato e falha abaixo de 70% no domín
 3. Gere o APK:
 
    ```bash
-   flutter build apk --release --obfuscate --split-debug-info=symbols --dart-define-from-file=env/remote.json
+   flutter build apk --release --flavor prod --obfuscate --split-debug-info=symbols --dart-define-from-file=env/remote.json
    ```
 
-Saída: `build/app/outputs/flutter-apk/app-release.apk`. Guarde `symbols/` para decodificar erros com `flutter symbolize`.
+Saída: `build/app/outputs/flutter-apk/app-prod-release.apk`. Guarde `symbols/` para decodificar erros com `flutter symbolize`. Para o Sentry mostrar a pilha legível, envie `symbols/` com o [sentry-cli](https://docs.sentry.io/platforms/dart/guides/flutter/upload-debug/) (`sentry-cli debug-files upload --include-sources symbols`).
 
 ## Documentação
 
 - [Planejamento, mapeamento da API e regras financeiras](docs/PLANEJAMENTO.md)
-- ADRs: [arquitetura](docs/adr/0001-clean-architecture-mvvm.md) · [Bloc](docs/adr/0002-bloc.md) · [dados](docs/adr/0003-ledger-e-coingecko.md) · [dinheiro e tempo](docs/adr/0004-dinheiro-e-tempo.md) · [cache](docs/adr/0005-cache-e-fonte-de-verdade.md) · [erros](docs/adr/0006-erros-e-retentativas.md) · [segurança](docs/adr/0007-seguranca.md) · [visual e fluxo](docs/adr/0008-identidade-visual-e-fluxo.md) · [privacidade e planejamento](docs/adr/0009-privacidade-e-planejamento.md)
+- ADRs: [arquitetura](docs/adr/0001-clean-architecture-mvvm.md) · [Bloc](docs/adr/0002-bloc.md) · [dados](docs/adr/0003-ledger-e-coingecko.md) · [dinheiro e tempo](docs/adr/0004-dinheiro-e-tempo.md) · [cache](docs/adr/0005-cache-e-fonte-de-verdade.md) · [erros](docs/adr/0006-erros-e-retentativas.md) · [segurança](docs/adr/0007-seguranca.md) · [visual e fluxo](docs/adr/0008-identidade-visual-e-fluxo.md) · [privacidade e planejamento](docs/adr/0009-privacidade-e-planejamento.md) · [flavors, pinning e observabilidade](docs/adr/0010-flavors-pinning-e-observabilidade.md) · [internacionalização](docs/adr/0011-internacionalizacao.md)
 
 ## Limitações
 

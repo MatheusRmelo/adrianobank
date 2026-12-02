@@ -10,6 +10,9 @@ import 'package:mocktail/mocktail.dart';
 
 import '../../helpers/mocks.dart';
 
+import 'package:adrianobank/l10n/l10n.dart';
+import 'package:material_ui/material_ui.dart' show Locale;
+
 class _LocalAuth extends Mock implements LocalAuthentication {}
 
 void main() {
@@ -129,7 +132,10 @@ void main() {
           persistAcrossBackgrounding: true,
         ),
       ).thenAnswer((_) => answer());
-      return LocalAuthenticator(local).authenticate('motivo');
+      return LocalAuthenticator(
+        local,
+        () => lookupL10n(const Locale('pt')),
+      ).authenticate(AuthPurpose.showValues);
     }
 
     setUp(() => local = _LocalAuth());
@@ -142,7 +148,10 @@ void main() {
     test('aparelho sem suporte', () async {
       when(local.isDeviceSupported).thenAnswer((_) async => false);
       expect(
-        await LocalAuthenticator(local).authenticate('motivo'),
+        await LocalAuthenticator(
+          local,
+          () => lookupL10n(const Locale('pt')),
+        ).authenticate(AuthPurpose.showValues),
         AuthResult.unavailable,
       );
     });

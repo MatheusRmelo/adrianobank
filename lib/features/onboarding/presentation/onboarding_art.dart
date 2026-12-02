@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/app_theme.dart';
 import '../../../core/widgets/kit.dart';
+import '../../../l10n/l10n.dart';
 
 // Ilustrações feitas com os componentes do próprio app, com dados fictícios.
 
@@ -17,7 +18,7 @@ class BalanceArt extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Saldo disponível', style: _muted(context)),
+            Text(context.l10n.availableBalance, style: _muted(context)),
             FittedBox(
               fit: BoxFit.scaleDown,
               child: Text('R\$ 2.480,00', style: context.texts.displaySmall),
@@ -40,7 +41,7 @@ class BalanceArt extends StatelessWidget {
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  'R\$ 120,00 já reservados',
+                  context.l10n.reservedAmount('R\$ 120,00'),
                   style: context.texts.labelMedium?.copyWith(
                     color: context.colors.onAccent,
                   ),
@@ -137,7 +138,14 @@ class CryptoArt extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Expanded(child: _box(context, AppIcons.home, 'Conta', 'R\$ 2.480')),
+      Expanded(
+        child: _box(
+          context,
+          AppIcons.home,
+          context.l10n.artAccount,
+          'R\$ 2.480',
+        ),
+      ),
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10),
         child: Container(
@@ -149,7 +157,14 @@ class CryptoArt extends StatelessWidget {
           ),
         ),
       ),
-      Expanded(child: _box(context, AppIcons.crypto, 'Cripto', 'R\$ 310')),
+      Expanded(
+        child: _box(
+          context,
+          AppIcons.crypto,
+          context.l10n.tabCrypto,
+          'R\$ 310',
+        ),
+      ),
     ],
   );
 

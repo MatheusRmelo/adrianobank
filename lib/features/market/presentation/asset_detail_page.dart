@@ -12,6 +12,7 @@ import '../../preferences/presentation/privacy.dart';
 import '../domain/market.dart';
 import 'asset_position_card.dart';
 import 'market_cubit.dart';
+import '../../../l10n/l10n.dart';
 
 class AssetDetailPage extends StatelessWidget {
   const AssetDetailPage({
@@ -95,26 +96,29 @@ class _HistoryState extends State<_History> {
         if (widget.history.isStale)
           NoticeBanner(
             icon: AppIcons.offline,
-            message:
-                'Histórico de ${formatters.dateTime(widget.history.fetchedAt)}; '
-                'pode estar desatualizado.',
+            message: context.l10n.historyStale(
+              formatters.dateTime(widget.history.fetchedAt),
+            ),
           ),
         Padding(
           padding: const EdgeInsets.all(20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Preço em ${formatters.dateTime(point.time)}', style: muted),
+              Text(
+                context.l10n.priceAt(formatters.dateTime(point.time)),
+                style: muted,
+              ),
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(price(point), style: context.texts.displaySmall),
               ),
               const SizedBox(height: 24),
               Semantics(
-                label:
-                    'Preço nos últimos 30 dias. '
-                    'Mínima ${price(sorted.first)}, '
-                    'máxima ${price(sorted.last)}',
+                label: context.l10n.priceSemantics(
+                  price(sorted.first),
+                  price(sorted.last),
+                ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
                     void select(double x) => setState(
@@ -142,12 +146,14 @@ class _HistoryState extends State<_History> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Mínima ${price(sorted.first)} · máxima ${price(sorted.last)} '
-                'em 30 dias',
+                context.l10n.priceRange(
+                  price(sorted.first),
+                  price(sorted.last),
+                ),
                 style: muted,
               ),
               const SizedBox(height: 8),
-              Text('Data provided by CoinGecko', style: muted),
+              Text(context.l10n.coinGeckoAttribution, style: muted),
             ],
           ),
         ),

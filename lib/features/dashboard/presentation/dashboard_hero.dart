@@ -7,6 +7,7 @@ import '../../../core/widgets/kit.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../preferences/presentation/privacy.dart';
 import '../../transactions/domain/ledger.dart';
+import '../../../l10n/l10n.dart';
 
 /// Topo do início: marca, saldo e reserva.
 class DashboardHero extends StatelessWidget {
@@ -45,7 +46,7 @@ class DashboardHero extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'AdrianoBank',
+                        context.l10n.appTitle,
                         style: context.texts.titleSmall?.copyWith(
                           color: colors.onHero,
                         ),
@@ -58,7 +59,7 @@ class DashboardHero extends StatelessWidget {
                       ),
                     RoundButton(
                       icon: AppIcons.profile,
-                      label: 'Perfil e ajustes',
+                      label: context.l10n.profileAndSettings,
                       foreground: colors.onHero,
                       background: colors.heroDetail,
                       onTap: onOpenProfile,
@@ -67,7 +68,7 @@ class DashboardHero extends StatelessWidget {
                 ),
                 const SizedBox(height: 28),
                 Text(
-                  'Saldo disponível',
+                  context.l10n.availableBalance,
                   style: context.texts.bodySmall?.copyWith(
                     color: colors.onHeroMuted,
                   ),
@@ -78,7 +79,7 @@ class DashboardHero extends StatelessWidget {
                   child: balance == null
                       ? Text(
                           'R\$ —',
-                          semanticsLabel: 'Saldo ainda não disponível',
+                          semanticsLabel: context.l10n.balanceUnavailable,
                           style: _amount(context),
                         )
                       : PrivateText(
@@ -91,9 +92,10 @@ class DashboardHero extends StatelessWidget {
                 if (balance != null && !balance.reserved.isZero)
                   _Reserved(
                     text: hidden
-                        ? 'Há saídas pendentes'
-                        : '${formatters.money(balance.reserved)} '
-                              'já reservados',
+                        ? context.l10n.pendingOutflows
+                        : context.l10n.reservedAmount(
+                            formatters.money(balance.reserved),
+                          ),
                     onTap: onOpenPending,
                   ),
               ],

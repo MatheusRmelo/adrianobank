@@ -12,6 +12,7 @@ import '../../transactions/domain/spending_comparison.dart';
 import '../../transactions/domain/transaction.dart';
 import '../../transactions/presentation/transaction_labels.dart';
 import 'evolution_chart.dart';
+import '../../../l10n/l10n.dart';
 
 /// Totais do período e evolução. Os totais são a legenda do gráfico.
 class FlowCard extends StatelessWidget {
@@ -40,14 +41,14 @@ class FlowCard extends StatelessWidget {
           children: [
             _total(
               context,
-              'Entradas',
+              context.l10n.income,
               context.colors.chartIncome,
               summary.income,
             ),
             const SizedBox(width: 16),
             _total(
               context,
-              'Saídas',
+              context.l10n.expenses,
               context.colors.chartExpense,
               summary.expense,
             ),
@@ -113,15 +114,17 @@ class _Comparison extends StatelessWidget {
   final int percent;
   final Period period;
 
-  String get _base => switch (period) {
-    LastDays(:final days) => 'nos $days dias anteriores',
-    CurrentMonth() => 'no mesmo período do mês passado',
-    _ => 'no período anterior',
+  String _base(L10n l10n) => switch (period) {
+    LastDays(:final days) => l10n.compareDays(days),
+    CurrentMonth() => l10n.compareMonth,
+    _ => l10n.comparePrevious,
   };
 
   @override
   Widget build(BuildContext context) {
-    final size = percent.abs() > 999 ? 'mais de 999' : '${percent.abs()}';
+    final l10n = context.l10n;
+    final size = percent.abs() > 999 ? l10n.over999 : '${percent.abs()}';
+    final base = _base(l10n);
     return Padding(
       padding: const EdgeInsets.only(top: 14),
       child: Row(
@@ -135,9 +138,10 @@ class _Comparison extends StatelessWidget {
           Expanded(
             child: Text(
               percent == 0
-                  ? 'Você gastou o mesmo que $_base'
-                  : 'Você gastou $size% ${percent > 0 ? 'mais' : 'menos'} '
-                        'que $_base',
+                  ? l10n.spentSame(base)
+                  : percent > 0
+                  ? l10n.spentMore(size, base)
+                  : l10n.spentLess(size, base),
               style: context.texts.labelMedium,
             ),
           ),
@@ -172,9 +176,9 @@ class CategoryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12),
-            child: SectionTitle('Para onde foi seu dinheiro'),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: SectionTitle(context.l10n.whereMoneyWent),
           ),
           const SizedBox(height: 8),
           for (final item in summary.byCategory.take(_visible))
@@ -200,7 +204,7 @@ class CategoryCard extends StatelessWidget {
                               spacing: 8,
                               children: [
                                 Text(
-                                  item.category.label,
+                                  item.category.labelIn(context.l10n),
                                   style: context.texts.bodyLarge,
                                 ),
                                 PrivateText(

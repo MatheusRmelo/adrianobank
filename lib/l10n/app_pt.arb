@@ -1,0 +1,489 @@
+{
+  "@@locale": "pt",
+  "appTitle": "AdrianoBank",
+  "failureNetwork": "Sem conexão com a internet.",
+  "failureTimeout": "A resposta demorou demais.",
+  "failureRateLimitWait": "Muitas consultas em pouco tempo. Tente em {seconds} s.",
+  "@failureRateLimitWait": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "failureRateLimit": "Muitas consultas em pouco tempo. Aguarde um pouco.",
+  "failureUnauthorized": "Acesso ao serviço não autorizado.",
+  "failureInsecure": "Conexão não confiável. Tente outra rede, de preferência sem Wi-Fi público.",
+  "failureServer": "O serviço está indisponível no momento.",
+  "failureInvalidData": "Recebemos uma resposta inesperada.",
+  "failureCache": "Não foi possível ler os dados do aparelho.",
+  "failureCancelled": "Consulta cancelada.",
+  "failureUnexpected": "Algo deu errado.",
+  "offlineTitle": "Você está sem conexão",
+  "loadFailedTitle": "Não foi possível carregar",
+  "retry": "Tentar novamente",
+  "loading": "Carregando",
+  "hiddenValue": "Valor oculto",
+  "back": "Voltar",
+  "tabHome": "Início",
+  "tabStatement": "Extrato",
+  "tabCrypto": "Cripto",
+  "authDenied": "Não foi possível confirmar que é você",
+  "authUnavailable": "Cadastre uma biometria ou um bloqueio de tela no aparelho",
+  "authLockedOut": "Muitas tentativas. Tente de novo mais tarde",
+  "authFailed": "A verificação não abriu. Tente de novo",
+  "showValues": "Exibir valores",
+  "hideValues": "Ocultar valores",
+  "authReasonShow": "Confirme para exibir seus valores",
+  "authReasonLockOn": "Confirme para ligar o bloqueio",
+  "authReasonLockOff": "Confirme para desligar o bloqueio",
+  "startupFailedTitle": "Não foi possível iniciar o app",
+  "startupRestart": "Feche o aplicativo e abra novamente.",
+  "notFoundTitle": "Página não encontrada",
+  "goHome": "Ir para o início",
+  "period7Days": "7 dias",
+  "period30Days": "30 dias",
+  "periodThisMonth": "Este mês",
+  "period90Days": "90 dias",
+  "periodAll": "Tudo",
+  "dateRange": "{start} a {end}",
+  "@dateRange": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "pickDates": "Escolher datas",
+  "typeCredit": "Entrada",
+  "typeDebit": "Saída",
+  "statusCompleted": "Concluída",
+  "statusPending": "Pendente",
+  "statusFailed": "Falha",
+  "statusRefunded": "Estornada",
+  "statusUnknown": "Em análise",
+  "categorySalary": "Salário",
+  "categoryTransfer": "Transferência",
+  "categoryFood": "Alimentação",
+  "categoryTransport": "Transporte",
+  "categoryHome": "Moradia",
+  "categoryLeisure": "Lazer",
+  "categoryHealth": "Saúde",
+  "categoryCrypto": "Cripto",
+  "categoryOther": "Outros",
+  "explainCreditCompleted": "O valor entrou no seu saldo.",
+  "explainDebitCompleted": "O valor saiu do seu saldo.",
+  "explainCreditPending": "O valor ainda não entrou no seu saldo.",
+  "explainDebitPending": "O valor já está reservado no seu saldo.",
+  "explainFailed": "A transação não foi concluída. Seu saldo não mudou.",
+  "explainRefunded": "O valor foi estornado. Seu saldo não mudou.",
+  "explainUnknown": "Ainda não sabemos o resultado. Seu saldo não mudou.",
+  "methodPix": "Pix",
+  "methodTed": "TED",
+  "methodBoleto": "Boleto",
+  "methodDebit": "Cartão de débito",
+  "methodCredit": "Cartão de crédito",
+  "methodBalance": "Saldo em conta",
+  "methodOther": "Outro",
+  "syncOffline": "Sem conexão. Os dados são de {when} e podem estar desatualizados.",
+  "@syncOffline": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "syncFailed": "{reason} Os dados são de {when} e podem estar desatualizados.",
+  "@syncFailed": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "syncIncomplete": "Parte das transações não pôde ser lida ({count}). Saldo e totais podem estar incompletos.",
+  "@syncIncomplete": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "previousMonth": "Mês anterior",
+  "nextMonth": "Próximo mês",
+  "rangeFrom": "A partir de {start}: toque no último dia",
+  "@rangeFrom": {
+    "placeholders": {
+      "start": {
+        "type": "String"
+      }
+    }
+  },
+  "usePeriod": "Usar este período",
+  "noResultsTitle": "Nenhum resultado",
+  "noResultsMessage": "Nenhuma transação corresponde aos filtros.",
+  "clearFilters": "Limpar filtros",
+  "noTransactionsTitle": "Nenhuma transação ainda",
+  "noTransactionsMessage": "Suas movimentações vão aparecer aqui.",
+  "searchHint": "Buscar por descrição",
+  "filtersActive": "Filtros (ativos)",
+  "filters": "Filtros",
+  "quoted": "\"{text}\"",
+  "@quoted": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "chipAll": "Tudo",
+  "chipReceived": "Recebidos",
+  "chipSent": "Enviados",
+  "chipPending": "Pendentes",
+  "clear": "Limpar",
+  "loadMoreFailed": "Falha ao carregar mais. Tentar novamente",
+  "loadingMore": "Carregando mais…",
+  "listEnd": "Você chegou ao início",
+  "filterTitle": "Filtrar extrato",
+  "reset": "Redefinir",
+  "filterPeriod": "Período",
+  "filterType": "Tipo",
+  "filterStatus": "Status",
+  "filterCategory": "Categoria",
+  "applyFilters": "Aplicar filtros",
+  "receiptTitle": "Comprovante",
+  "txNotFoundTitle": "Transação não encontrada",
+  "txNotFoundMessage": "Ela pode ter sido removida na última atualização.",
+  "receiptFile": "comprovante-{id}.png",
+  "@receiptFile": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "shareFailed": "Não foi possível compartilhar",
+  "fieldType": "Tipo",
+  "fieldDateTime": "Data e hora",
+  "fieldCategory": "Categoria",
+  "fieldMethod": "Forma",
+  "fieldCounterparty": "Origem/destino",
+  "fieldQuantity": "Quantidade",
+  "fieldUnitPrice": "Preço unitário",
+  "fieldId": "Identificador",
+  "shareReceipt": "Compartilhar comprovante",
+  "copyId": "Copiar identificador",
+  "idCopied": "Identificador copiado",
+  "similarTransactions": "Ver transações parecidas",
+  "profileAndSettings": "Perfil e ajustes",
+  "availableBalance": "Saldo disponível",
+  "balanceUnavailable": "Saldo ainda não disponível",
+  "pendingOutflows": "Há saídas pendentes",
+  "reservedAmount": "{amount} já reservados",
+  "@reservedAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "recentTransactions": "Últimas transações",
+  "seeAll": "Ver todas",
+  "myCrypto": "Minha cripto",
+  "income": "Entradas",
+  "expenses": "Saídas",
+  "chartHint": "Toque em uma barra para ver os valores",
+  "chartBucketHidden": "{dates} · valores ocultos",
+  "@chartBucketHidden": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      }
+    }
+  },
+  "chartBucket": "{dates} · entradas {income} · saídas {expense}",
+  "@chartBucket": {
+    "placeholders": {
+      "dates": {
+        "type": "String"
+      },
+      "income": {
+        "type": "String"
+      },
+      "expense": {
+        "type": "String"
+      }
+    }
+  },
+  "chartSemanticsHidden": "Gráfico de evolução, valores ocultos",
+  "chartSemantics": "Gráfico de evolução. Entradas {income}, saídas {expense}",
+  "@chartSemantics": {
+    "placeholders": {
+      "income": {
+        "type": "String"
+      },
+      "expense": {
+        "type": "String"
+      }
+    }
+  },
+  "compareDays": "nos {days} dias anteriores",
+  "@compareDays": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "compareMonth": "no mesmo período do mês passado",
+  "comparePrevious": "no período anterior",
+  "over999": "mais de 999",
+  "spentSame": "Você gastou o mesmo que {base}",
+  "@spentSame": {
+    "placeholders": {
+      "base": {
+        "type": "String"
+      }
+    }
+  },
+  "spentMore": "Você gastou {size}% mais que {base}",
+  "@spentMore": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "base": {
+        "type": "String"
+      }
+    }
+  },
+  "spentLess": "Você gastou {size}% menos que {base}",
+  "@spentLess": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "base": {
+        "type": "String"
+      }
+    }
+  },
+  "whereMoneyWent": "Para onde foi seu dinheiro",
+  "historyStale": "Histórico de {when}; pode estar desatualizado.",
+  "@historyStale": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "priceAt": "Preço em {when}",
+  "@priceAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "priceSemantics": "Preço nos últimos 30 dias. Mínima {low}, máxima {high}",
+  "@priceSemantics": {
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "priceRange": "Mínima {low} · máxima {high} em 30 dias",
+  "@priceRange": {
+    "placeholders": {
+      "low": {
+        "type": "String"
+      },
+      "high": {
+        "type": "String"
+      }
+    }
+  },
+  "coinGeckoAttribution": "Data provided by CoinGecko",
+  "yourPosition": "Sua posição",
+  "averagePrice": "Preço médio",
+  "totalInvested": "Total investido",
+  "worthToday": "Vale hoje",
+  "result": "Resultado",
+  "positionUnexplained": "As compras registradas não explicam toda a quantidade, então não calculamos o preço médio.",
+  "unavailable": "Indisponível",
+  "noCryptoTitle": "Você ainda não tem cripto",
+  "noCryptoMessage": "Suas posições vão aparecer aqui.",
+  "quotesStale": "Não foi possível atualizar. Cotações de {when}.",
+  "@quotesStale": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "yourAssets": "Seus ativos",
+  "seeMyPurchases": "Ver minhas compras",
+  "estimatedValue": "Valor estimado",
+  "calculating": "Calculando…",
+  "notInBalance": "Não faz parte do saldo disponível.",
+  "updatedAt": "Atualizado em {when}.",
+  "@updatedAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "quoteUnavailable": "Cotação indisponível",
+  "change24h": "{change} em 24 h",
+  "@change24h": {
+    "placeholders": {
+      "change": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetExceededHidden": "Passou do limite",
+  "budgetExceeded": "Passou {amount} do limite",
+  "@budgetExceeded": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "budgetReached": "Chegou ao limite",
+  "budgetUsedHidden": "{percent}% usado",
+  "@budgetUsedHidden": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "budgetUsed": "{percent}% usado, restam {amount}",
+  "@budgetUsed": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "createBudgets": "Crie limites de gasto",
+  "monthBudgets": "Limites do mês",
+  "chooseBudgets": "Escolha quanto gastar em cada categoria",
+  "budgetsOnTrack": "Tudo dentro do planejado",
+  "spentOfLimit": "{spent} de {limit}",
+  "@spentOfLimit": {
+    "placeholders": {
+      "spent": {
+        "type": "String"
+      },
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "limitRemoved": "Limite removido",
+  "limitSaved": "Limite salvo",
+  "budgetsHelp": "Valem do dia 1 ao fim do mês e incluem saídas pendentes. O aviso aparece a partir de {percent}%.",
+  "@budgetsHelp": {
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "createLimit": "Criar limite",
+  "seeSpending": "Ver gastos",
+  "change": "Alterar",
+  "limitTooLow": "Informe um valor maior que zero",
+  "limitTooHigh": "O máximo é {amount}",
+  "@limitTooHigh": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "limitFor": "Limite de {category}",
+  "@limitFor": {
+    "placeholders": {
+      "category": {
+        "type": "String"
+      }
+    }
+  },
+  "perMonth": "Valor por mês",
+  "saveLimit": "Salvar limite",
+  "removeLimit": "Remover limite",
+  "themeSystem": "Do sistema",
+  "themeLight": "Claro",
+  "themeDark": "Escuro",
+  "scenarioNormal": "Normal",
+  "scenarioSlow": "Rede lenta",
+  "scenarioRateLimited": "Limite (429)",
+  "scenarioServerError": "Erro 500",
+  "scenarioMalformed": "Resposta inválida",
+  "scenarioOffline": "Offline",
+  "sectionPrivacy": "Privacidade",
+  "hideValuesEverywhere": "Em todas as telas do app",
+  "biometricLock": "Pedir biometria para exibir",
+  "biometricLockHint": "Ou o bloqueio de tela do aparelho",
+  "sectionPlanning": "Planejamento",
+  "budgetsHint": "Quanto gastar em cada categoria",
+  "sectionAppearance": "Aparência",
+  "sectionData": "Dados e ajuda",
+  "syncing": "Atualizando…",
+  "syncNow": "Atualizar agora",
+  "neverSynced": "Ainda não sincronizado",
+  "lastSynced": "Última vez em {when}",
+  "@lastSynced": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewTutorial": "Rever o tutorial",
+  "tutorialHint": "Conheça os principais recursos",
+  "sectionScenario": "Cenário simulado (dev)",
+  "onboardingBalanceTitle": "Seu dinheiro, sem conta de cabeça",
+  "onboardingBalanceText": "O saldo já desconta o que está pendente. O que você vê é o que pode usar.",
+  "onboardingStatementTitle": "Ache qualquer transação",
+  "onboardingStatementText": "Busque pelo nome, filtre com um toque e veja para onde foi cada real. Sem internet, o extrato continua aqui.",
+  "onboardingCryptoTitle": "Cripto fica à parte",
+  "onboardingCryptoText": "A carteira acompanha o mercado e nunca se mistura com o saldo da sua conta.",
+  "onboardingPrivacyTitle": "Como você prefere começar?",
+  "onboardingPrivacyText": "Dá para mudar quando quiser, no ícone de olho.",
+  "showMyValues": "Mostrar meus valores",
+  "startHidden": "Começar com valores ocultos",
+  "next": "Continuar",
+  "previousStep": "Passo anterior",
+  "stepOf": "Passo {step} de {total}",
+  "@stepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "skip": "Pular",
+  "artAccount": "Conta"
+}

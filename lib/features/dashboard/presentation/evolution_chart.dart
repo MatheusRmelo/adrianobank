@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/format/formatters.dart';
 import '../../../core/widgets/app_theme.dart';
 import '../../transactions/domain/period_summary.dart';
+import '../../../l10n/l10n.dart';
 
 /// Barras de entradas e saídas. Toque seleciona o intervalo e mostra valores.
 class EvolutionChart extends StatefulWidget {
@@ -36,7 +37,10 @@ class _EvolutionChartState extends State<EvolutionChart> {
     final first = widget.formatters.shortDate(bucket.first);
     return bucket.first == bucket.last
         ? first
-        : '$first a ${widget.formatters.shortDate(bucket.last)}';
+        : context.l10n.dateRange(
+            first,
+            widget.formatters.shortDate(bucket.last),
+          );
   }
 
   @override
@@ -53,21 +57,24 @@ class _EvolutionChartState extends State<EvolutionChart> {
         // Espaço reservado: selecionar não desloca a tela.
         Text(
           bucket == null
-              ? 'Toque em uma barra para ver os valores'
+              ? context.l10n.chartHint
               : widget.hidden
-              ? '${_dates(bucket)} · valores ocultos'
-              : '${_dates(bucket)} · '
-                    'entradas ${widget.formatters.money(bucket.income)} · '
-                    'saídas ${widget.formatters.money(bucket.expense)}',
+              ? context.l10n.chartBucketHidden(_dates(bucket))
+              : context.l10n.chartBucket(
+                  _dates(bucket),
+                  widget.formatters.money(bucket.income),
+                  widget.formatters.money(bucket.expense),
+                ),
           style: caption,
         ),
         const SizedBox(height: 8),
         Semantics(
           label: widget.hidden
-              ? 'Gráfico de evolução, valores ocultos'
-              : 'Gráfico de evolução. '
-                    'Entradas ${widget.formatters.money(widget.summary.income)}, '
-                    'saídas ${widget.formatters.money(widget.summary.expense)}',
+              ? context.l10n.chartSemanticsHidden
+              : context.l10n.chartSemantics(
+                  widget.formatters.money(widget.summary.income),
+                  widget.formatters.money(widget.summary.expense),
+                ),
           child: LayoutBuilder(
             builder: (context, constraints) => GestureDetector(
               behavior: HitTestBehavior.opaque,

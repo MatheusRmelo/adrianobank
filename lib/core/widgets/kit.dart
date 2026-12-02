@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_icons.dart';
 import 'app_theme.dart';
+import '../../l10n/l10n.dart';
 
 /// Base de tudo que é tocável: encolhe de leve ao pressionar, sem ondulação.
 class Pressable extends StatefulWidget {
@@ -370,7 +371,7 @@ class PageHeader extends StatelessWidget {
             if (!large) ...[
               RoundButton(
                 icon: AppIcons.back,
-                label: 'Voltar',
+                label: context.l10n.back,
                 onTap: () => Navigator.maybePop(context),
               ),
               const SizedBox(width: 8),

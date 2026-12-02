@@ -10,6 +10,7 @@ import '../../transactions/presentation/sync/sync_cubit.dart';
 import '../domain/preferences.dart';
 import 'preferences_cubit.dart';
 import 'privacy.dart';
+import '../../../l10n/l10n.dart';
 
 /// Privacidade, aparência, dados e, no ambiente dev, o cenário simulado.
 class ProfilePage extends StatefulWidget {
@@ -33,38 +34,37 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
-  static const _themes = {
-    AppThemeMode.system: 'Do sistema',
-    AppThemeMode.light: 'Claro',
-    AppThemeMode.dark: 'Escuro',
-  };
-
-  static const _scenarios = {
-    MockScenario.normal: 'Normal',
-    MockScenario.slow: 'Rede lenta',
-    MockScenario.rateLimited: 'Limite (429)',
-    MockScenario.serverError: 'Erro 500',
-    MockScenario.malformed: 'Resposta inválida',
-    MockScenario.offline: 'Offline',
-  };
-
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final themes = {
+      AppThemeMode.system: l10n.themeSystem,
+      AppThemeMode.light: l10n.themeLight,
+      AppThemeMode.dark: l10n.themeDark,
+    };
+    final scenarios = {
+      MockScenario.normal: l10n.scenarioNormal,
+      MockScenario.slow: l10n.scenarioSlow,
+      MockScenario.rateLimited: l10n.scenarioRateLimited,
+      MockScenario.serverError: l10n.scenarioServerError,
+      MockScenario.malformed: l10n.scenarioMalformed,
+      MockScenario.offline: l10n.scenarioOffline,
+    };
     final preferences = context.watch<PreferencesCubit>();
     final mock = widget.mock;
     return Scaffold(
       body: Column(
         children: [
-          const PageHeader(title: 'Perfil e ajustes'),
+          PageHeader(title: l10n.profileAndSettings),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
               children: [
-                _section('Privacidade'),
+                _section(l10n.sectionPrivacy),
                 _Row(
                   icon: AppIcons.hide,
-                  title: 'Ocultar valores',
-                  subtitle: 'Em todas as telas do app',
+                  title: l10n.hideValues,
+                  subtitle: l10n.hideValuesEverywhere,
                   toggled: preferences.state.hideBalance,
                   trailing: AppSwitch(value: preferences.state.hideBalance),
                   onTap: () async {
@@ -74,8 +74,8 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
                 _Row(
                   icon: AppIcons.lock,
-                  title: 'Pedir biometria para exibir',
-                  subtitle: 'Ou o bloqueio de tela do aparelho',
+                  title: l10n.biometricLock,
+                  subtitle: l10n.biometricLockHint,
                   toggled: preferences.state.biometricLock,
                   trailing: AppSwitch(value: preferences.state.biometricLock),
                   onTap: () async {
@@ -85,11 +85,11 @@ class _ProfilePageState extends State<ProfilePage> {
                     if (context.mounted) reportAuth(context, result);
                   },
                 ),
-                _section('Planejamento'),
+                _section(l10n.sectionPlanning),
                 _Row(
                   icon: AppIcons.budget,
-                  title: 'Limites do mês',
-                  subtitle: 'Quanto gastar em cada categoria',
+                  title: l10n.monthBudgets,
+                  subtitle: l10n.budgetsHint,
                   trailing: Icon(
                     AppIcons.next,
                     size: 18,
@@ -97,11 +97,11 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                   onTap: widget.onOpenBudgets,
                 ),
-                _section('Aparência'),
+                _section(l10n.sectionAppearance),
                 Wrap(
                   spacing: 8,
                   children: [
-                    for (final entry in _themes.entries)
+                    for (final entry in themes.entries)
                       AppChip(
                         label: entry.value,
                         selected: preferences.state.theme == entry.key,
@@ -109,27 +109,26 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                   ],
                 ),
-                _section('Dados e ajuda'),
+                _section(l10n.sectionData),
                 BlocBuilder<SyncCubit, SyncState>(
                   builder: (context, sync) {
                     final meta = sync.meta;
                     return _Row(
                       icon: AppIcons.refresh,
-                      title: sync.isSyncing
-                          ? 'Atualizando…'
-                          : 'Atualizar agora',
+                      title: sync.isSyncing ? l10n.syncing : l10n.syncNow,
                       subtitle: meta == null
-                          ? 'Ainda não sincronizado'
-                          : 'Última vez em '
-                                '${widget.formatters.dateTime(meta.syncedAt)}',
+                          ? l10n.neverSynced
+                          : l10n.lastSynced(
+                              widget.formatters.dateTime(meta.syncedAt),
+                            ),
                       onTap: context.read<SyncCubit>().refresh,
                     );
                   },
                 ),
                 _Row(
                   icon: AppIcons.tutorial,
-                  title: 'Rever o tutorial',
-                  subtitle: 'Conheça os principais recursos',
+                  title: l10n.reviewTutorial,
+                  subtitle: l10n.tutorialHint,
                   trailing: Icon(
                     AppIcons.next,
                     size: 18,
@@ -138,11 +137,11 @@ class _ProfilePageState extends State<ProfilePage> {
                   onTap: widget.onOpenTutorial,
                 ),
                 if (mock != null) ...[
-                  _section('Cenário simulado (dev)'),
+                  _section(l10n.sectionScenario),
                   Wrap(
                     spacing: 8,
                     children: [
-                      for (final entry in _scenarios.entries)
+                      for (final entry in scenarios.entries)
                         AppChip(
                           label: entry.value,
                           selected: mock.scenario == entry.key,

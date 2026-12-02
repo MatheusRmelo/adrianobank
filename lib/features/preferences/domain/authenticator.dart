@@ -14,7 +14,10 @@ enum AuthResult {
   failed,
 }
 
+/// Por que a identidade está sendo pedida; vira o texto do diálogo.
+enum AuthPurpose { showValues, enableLock, disableLock }
+
 /// Confirma a identidade com a biometria ou o bloqueio de tela do aparelho.
 abstract interface class Authenticator {
-  Future<AuthResult> authenticate(String reason);
+  Future<AuthResult> authenticate(AuthPurpose purpose);
 }

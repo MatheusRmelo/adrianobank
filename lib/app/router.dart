@@ -31,6 +31,7 @@ import '../features/transactions/presentation/detail/transaction_detail_page.dar
 import '../features/transactions/presentation/statement/statement_bloc.dart';
 import '../features/transactions/presentation/statement/statement_page.dart';
 import 'shell.dart';
+import '../l10n/l10n.dart';
 
 abstract final class Routes {
   static const onboarding = 'onboarding';
@@ -45,7 +46,11 @@ abstract final class Routes {
 
 GoRouter buildRouter(GetIt di, PreferencesCubit preferences) {
   final root = GlobalKey<NavigatorState>();
-  final formatters = di<Formatters>();
+  final base = di<Formatters>();
+
+  /// Formatação no idioma atual do app.
+  Formatters formattersOf(BuildContext context) =>
+      base.forLanguage(Localizations.localeOf(context).languageCode);
   final periods = di<PeriodResolver>();
 
   // push mantém a tela de origem viva: filtros e posição são preservados.
@@ -75,8 +80,8 @@ GoRouter buildRouter(GetIt di, PreferencesCubit preferences) {
       body: Center(
         child: MessageView(
           icon: AppIcons.lost,
-          title: 'Página não encontrada',
-          actionLabel: 'Ir para o início',
+          title: context.l10n.notFoundTitle,
+          actionLabel: context.l10n.goHome,
           onAction: () => context.goNamed(Routes.dashboard),
         ),
       ),
@@ -99,7 +104,7 @@ GoRouter buildRouter(GetIt di, PreferencesCubit preferences) {
         path: '/perfil',
         name: Routes.profile,
         builder: (context, state) => ProfilePage(
-          formatters: formatters,
+          formatters: formattersOf(context),
           mock: di<Env>().isDev ? di<MockController>() : null,
           onOpenBudgets: () => unawaited(context.pushNamed(Routes.budgets)),
           onOpenTutorial: () => unawaited(context.pushNamed(Routes.onboarding)),
@@ -109,7 +114,7 @@ GoRouter buildRouter(GetIt di, PreferencesCubit preferences) {
         path: '/limites',
         name: Routes.budgets,
         builder: (context, state) => BudgetsPage(
-          formatters: formatters,
+          formatters: formattersOf(context),
           onOpenSpending: (category) => openStatement(
             context,
             TransactionFilter(
@@ -137,7 +142,7 @@ GoRouter buildRouter(GetIt di, PreferencesCubit preferences) {
                 builder: (context, state) => BlocProvider(
                   create: (_) => di<DashboardBloc>(),
                   child: DashboardPage(
-                    formatters: formatters,
+                    formatters: formattersOf(context),
                     periods: periods,
                     onOpenTransaction: (item) => openTransaction(context, item),
                     onOpenStatement: (filter) => openStatement(context, filter),
@@ -157,7 +162,7 @@ GoRouter buildRouter(GetIt di, PreferencesCubit preferences) {
                 path: '/extrato',
                 name: Routes.statement,
                 builder: (context, state) => StatementPage(
-                  formatters: formatters,
+                  formatters: formattersOf(context),
                   periods: periods,
                   onOpenTransaction: (item) => openTransaction(context, item),
                 ),
@@ -171,7 +176,7 @@ GoRouter buildRouter(GetIt di, PreferencesCubit preferences) {
                         param1: state.pathParameters['id'] ?? '',
                       ),
                       child: TransactionDetailPage(
-                        formatters: formatters,
+                        formatters: formattersOf(context),
                         sharer: di<ImageSharer>(),
                         onOpenSimilar: (item) => openStatement(
                           context,
@@ -196,7 +201,7 @@ GoRouter buildRouter(GetIt di, PreferencesCubit preferences) {
                     return cubit;
                   },
                   child: MarketPage(
-                    formatters: formatters,
+                    formatters: formattersOf(context),
                     onOpenAsset: (asset) => unawaited(
                       context.pushNamed(
                         Routes.asset,
@@ -250,7 +255,7 @@ GoRouter buildRouter(GetIt di, PreferencesCubit preferences) {
                         ],
                         child: AssetDetailPage(
                           asset: asset,
-                          formatters: formatters,
+                          formatters: formattersOf(context),
                         ),
                       );
                     },

@@ -17,9 +17,14 @@ import 'package:mocktail/mocktail.dart';
 import '../helpers/fakes.dart';
 import '../helpers/mocks.dart';
 
+import 'package:adrianobank/l10n/l10n.dart';
+
 class MockSync extends MockCubit<SyncState> implements SyncCubit {}
 
 const zone = FakeZone();
+
+/// Textos em português, para conferir mensagens fora de uma tela.
+final pt = lookupL10n(defaultLocale);
 const formatters = Formatters(zone);
 final periods = PeriodResolver(FakeClock(), zone);
 
@@ -39,8 +44,9 @@ Future<void> pumpPage(
   FakeAuthenticator? authenticator,
   bool dark = false,
   double textScale = 1,
+  Locale locale = defaultLocale,
 }) async {
-  await initializeDateFormatting('pt_BR');
+  await initializeDateFormatting();
   await tester.pumpWidget(
     MultiBlocProvider(
       providers: [
@@ -57,6 +63,9 @@ Future<void> pumpPage(
       ],
       child: MaterialApp(
         theme: dark ? AppTheme.dark : AppTheme.light,
+        locale: locale,
+        supportedLocales: L10n.supportedLocales,
+        localizationsDelegates: appLocalizations,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context)
               .copyWith(textScaler: TextScaler.linear(textScale)),

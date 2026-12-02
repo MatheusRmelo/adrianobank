@@ -34,13 +34,15 @@ class MemoryPreferences implements PreferencesRepository {
 class FakeAuthenticator implements Authenticator {
   AuthResult result = AuthResult.success;
   int calls = 0;
+  final List<AuthPurpose> purposes = [];
 
   /// Quando definido, a autenticação fica pendente.
   Completer<AuthResult>? gate;
 
   @override
-  Future<AuthResult> authenticate(String reason) async {
+  Future<AuthResult> authenticate(AuthPurpose purpose) async {
     calls++;
+    purposes.add(purpose);
     return gate == null ? result : gate!.future;
   }
 }

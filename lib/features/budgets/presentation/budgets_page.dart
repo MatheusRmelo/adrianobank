@@ -18,6 +18,7 @@ import '../domain/budget.dart';
 import 'budget_card.dart';
 import 'budget_cubit.dart';
 import 'money_input.dart';
+import '../../../l10n/l10n.dart';
 
 class BudgetsPage extends StatelessWidget {
   const BudgetsPage({
@@ -51,10 +52,10 @@ class BudgetsPage extends StatelessWidget {
     showToast(
       context,
       failure != null
-          ? failureMessage(failure)
+          ? failureMessage(context, failure)
           : edit.limit == null
-          ? 'Limite removido'
-          : 'Limite salvo',
+          ? context.l10n.limitRemoved
+          : context.l10n.limitSaved,
       icon: failure != null ? AppIcons.error : AppIcons.done,
     );
   }
@@ -67,7 +68,10 @@ class BudgetsPage extends StatelessWidget {
     return Scaffold(
       body: Column(
         children: [
-          const PageHeader(title: 'Limites do mês', trailing: PrivacyButton()),
+          PageHeader(
+            title: context.l10n.monthBudgets,
+            trailing: const PrivacyButton(),
+          ),
           Expanded(
             child: BlocBuilder<BudgetCubit, BudgetState>(
               builder: (context, state) => LoadingGate(
@@ -101,12 +105,14 @@ class BudgetsPage extends StatelessWidget {
     final unset = BudgetRules.categories.where((c) => state.of(c) == null);
     return [
       if (failure != null)
-        NoticeBanner(icon: AppIcons.error, message: failureMessage(failure)),
+        NoticeBanner(
+          icon: AppIcons.error,
+          message: failureMessage(context, failure),
+        ),
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
         child: Text(
-          'Valem do dia 1 ao fim do mês e incluem saídas pendentes. O aviso '
-          'aparece a partir de ${BudgetStatus.nearPercent}%.',
+          context.l10n.budgetsHelp(BudgetStatus.nearPercent),
           style: context.texts.bodySmall?.copyWith(color: context.colors.muted),
         ),
       ),
@@ -122,9 +128,9 @@ class BudgetsPage extends StatelessWidget {
           ),
         ),
       if (unset.isNotEmpty) ...[
-        const Padding(
-          padding: EdgeInsets.fromLTRB(20, 20, 20, 4),
-          child: SectionTitle('Criar limite'),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 4),
+          child: SectionTitle(context.l10n.createLimit),
         ),
         for (final category in unset)
           Pressable(
@@ -136,7 +142,10 @@ class BudgetsPage extends StatelessWidget {
                   IconTile(icon: category.icon, size: 42),
                   const SizedBox(width: 14),
                   Expanded(
-                    child: Text(category.label, style: context.texts.bodyLarge),
+                    child: Text(
+                      category.labelIn(context.l10n),
+                      style: context.texts.bodyLarge,
+                    ),
                   ),
                   Icon(AppIcons.next, size: 18, color: context.colors.muted),
                 ],
@@ -177,7 +186,10 @@ class _BudgetItem extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(status.category.label, style: context.texts.bodyLarge),
+                  Text(
+                    status.category.labelIn(context.l10n),
+                    style: context.texts.bodyLarge,
+                  ),
                   BudgetAmount(status, formatters, hidden: hidden),
                 ],
               ),
@@ -188,13 +200,13 @@ class _BudgetItem extends StatelessWidget {
         BudgetBar(status),
         const SizedBox(height: 8),
         Text(
-          status.describe(formatters, hidden: hidden),
+          status.describe(context.l10n, formatters, hidden: hidden),
           style: context.texts.labelMedium,
         ),
         Wrap(
           children: [
-            LinkButton(label: 'Ver gastos', onTap: onOpen),
-            LinkButton(label: 'Alterar', onTap: onEdit),
+            LinkButton(label: context.l10n.seeSpending, onTap: onOpen),
+            LinkButton(label: context.l10n.change, onTap: onEdit),
           ],
         ),
       ],
@@ -246,8 +258,10 @@ class _BudgetSheetState extends State<_BudgetSheet> {
     }
     setState(
       () => _error = limit.isZero
-          ? 'Informe um valor maior que zero'
-          : 'O máximo é ${widget.formatters.money(BudgetRules.maxLimit)}',
+          ? context.l10n.limitTooLow
+          : context.l10n.limitTooHigh(
+              widget.formatters.money(BudgetRules.maxLimit),
+            ),
     );
   }
 
@@ -265,7 +279,7 @@ class _BudgetSheetState extends State<_BudgetSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Limite de ${widget.category.label}',
+            context.l10n.limitFor(widget.category.labelIn(context.l10n)),
             style: context.texts.titleLarge,
           ),
           const SizedBox(height: 12),
@@ -278,7 +292,7 @@ class _BudgetSheetState extends State<_BudgetSheet> {
             style: context.texts.headlineMedium,
             cursorColor: colors.brand,
             decoration: InputDecoration(
-              labelText: 'Valor por mês',
+              labelText: context.l10n.perMonth,
               labelStyle: context.texts.bodySmall?.copyWith(
                 color: colors.muted,
               ),
@@ -296,11 +310,11 @@ class _BudgetSheetState extends State<_BudgetSheet> {
             onSubmitted: (_) => _save(),
           ),
           const SizedBox(height: 16),
-          AppButton(label: 'Salvar limite', onTap: _save),
+          AppButton(label: context.l10n.saveLimit, onTap: _save),
           if (widget.exists)
             Center(
               child: LinkButton(
-                label: 'Remover limite',
+                label: context.l10n.removeLimit,
                 color: colors.danger,
                 onTap: () => Navigator.pop(context, const _Edit(null)),
               ),

@@ -6,6 +6,7 @@ import '../../../core/widgets/kit.dart';
 import '../../../core/widgets/state_views.dart';
 import '../domain/transaction.dart';
 import 'transaction_labels.dart';
+import '../../../l10n/l10n.dart';
 
 class TransactionTile extends StatelessWidget {
   const TransactionTile({
@@ -56,14 +57,14 @@ class TransactionTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     [
-                      tx.status.label,
+                      tx.status.labelIn(context.l10n),
                       ?day,
                       formatters.time(tx.occurredAt),
                     ].join(' · '),
                     // Ícone e sinal mostram a direção; aqui ela é falada.
                     semanticsLabel: [
-                      tx.type.label,
-                      tx.status.label,
+                      tx.type.labelIn(context.l10n),
+                      tx.status.labelIn(context.l10n),
                       ?day,
                       formatters.time(tx.occurredAt),
                     ].join(', '),

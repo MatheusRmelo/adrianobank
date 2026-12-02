@@ -11,6 +11,7 @@ import '../../preferences/presentation/privacy.dart';
 import '../domain/market.dart';
 import '../domain/portfolio.dart';
 import 'market_cubit.dart';
+import '../../../l10n/l10n.dart';
 
 class MarketPage extends StatelessWidget {
   const MarketPage({
@@ -34,10 +35,10 @@ class MarketPage extends StatelessWidget {
     return Scaffold(
       body: Column(
         children: [
-          const PageHeader(
-            title: 'Cripto',
+          PageHeader(
+            title: context.l10n.tabCrypto,
             large: true,
-            trailing: PrivacyButton(),
+            trailing: const PrivacyButton(),
           ),
           Expanded(
             child: RefreshIndicator(
@@ -72,11 +73,11 @@ class MarketPage extends StatelessWidget {
       ];
     }
     if (portfolio.holdings.isEmpty) {
-      return const [
+      return [
         MessageView(
           icon: AppIcons.crypto,
-          title: 'Você ainda não tem cripto',
-          message: 'Suas posições vão aparecer aqui.',
+          title: context.l10n.noCryptoTitle,
+          message: context.l10n.noCryptoMessage,
         ),
       ];
     }
@@ -84,21 +85,24 @@ class MarketPage extends StatelessWidget {
       if (quotes != null && quotes.isStale)
         NoticeBanner(
           icon: AppIcons.offline,
-          message:
-              'Não foi possível atualizar. Cotações de '
-              '${formatters.dateTime(quotes.fetchedAt)}.',
+          message: context.l10n.quotesStale(
+            formatters.dateTime(quotes.fetchedAt),
+          ),
         )
       else if (failure != null)
-        NoticeBanner(icon: AppIcons.error, message: failureMessage(failure)),
+        NoticeBanner(
+          icon: AppIcons.error,
+          message: failureMessage(context, failure),
+        ),
       _Estimate(
         portfolio: portfolio,
         state: state,
         hidden: hidden,
         formatters: formatters,
       ),
-      const Padding(
-        padding: EdgeInsets.fromLTRB(20, 24, 20, 4),
-        child: SectionTitle('Seus ativos'),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 4),
+        child: SectionTitle(context.l10n.yourAssets),
       ),
       for (final holding in portfolio.holdings)
         _HoldingTile(
@@ -110,7 +114,7 @@ class MarketPage extends StatelessWidget {
       Padding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
         child: AppButton(
-          label: 'Ver minhas compras',
+          label: context.l10n.seeMyPurchases,
           icon: AppIcons.statement,
           tone: ButtonTone.quiet,
           onTap: onOpenTrades,
@@ -118,7 +122,7 @@ class MarketPage extends StatelessWidget {
       ),
       Center(
         child: LinkButton(
-          label: 'Data provided by CoinGecko',
+          label: context.l10n.coinGeckoAttribution,
           color: context.colors.muted,
           onTap: onOpenAttribution,
         ),
@@ -158,7 +162,7 @@ class _Estimate extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Valor estimado',
+                  context.l10n.estimatedValue,
                   style: context.texts.bodySmall?.copyWith(
                     color: colors.onHeroMuted,
                   ),
@@ -168,7 +172,9 @@ class _Estimate extends StatelessWidget {
                   fit: BoxFit.scaleDown,
                   child: total == null
                       ? Text(
-                          state.isLoading ? 'Calculando…' : 'Indisponível',
+                          state.isLoading
+                              ? context.l10n.calculating
+                              : context.l10n.unavailable,
                           style: style,
                         )
                       : PrivateText(
@@ -179,9 +185,13 @@ class _Estimate extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Não faz parte do saldo disponível.'
-                  '${quotes == null ? '' : '\nAtualizado em '
-                            '${formatters.dateTime(quotes.fetchedAt)}.'}',
+                  [
+                    context.l10n.notInBalance,
+                    if (quotes != null)
+                      context.l10n.updatedAt(
+                        formatters.dateTime(quotes.fetchedAt),
+                      ),
+                  ].join('\n'),
                   style: context.texts.bodySmall?.copyWith(
                     color: colors.onHeroMuted,
                   ),
@@ -189,7 +199,7 @@ class _Estimate extends StatelessWidget {
                 if (state.failure != null) ...[
                   const SizedBox(height: 16),
                   AppButton(
-                    label: 'Tentar novamente',
+                    label: context.l10n.retry,
                     tone: ButtonTone.accent,
                     onTap: () => context.read<MarketCubit>().load(force: true),
                   ),
@@ -273,9 +283,9 @@ class _HoldingTile extends StatelessWidget {
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     child: value == null
-                        ? const Text(
+                        ? Text(
                             '—',
-                            semanticsLabel: 'Cotação indisponível',
+                            semanticsLabel: context.l10n.quoteUnavailable,
                           )
                         : PrivateText(
                             formatters.money(value),
@@ -285,7 +295,7 @@ class _HoldingTile extends StatelessWidget {
                   ),
                   if (change != null)
                     Text(
-                      '${formatters.percent(change)} em 24 h',
+                      context.l10n.change24h(formatters.percent(change)),
                       textAlign: TextAlign.end,
                       style: context.texts.bodySmall?.copyWith(
                         color: formatters.percent(change).startsWith('-')

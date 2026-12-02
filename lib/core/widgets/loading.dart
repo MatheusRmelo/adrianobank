@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'app_theme.dart';
+import '../../l10n/l10n.dart';
 
 /// Tempo mínimo do carregamento ao entrar numa tela. Sem um ancestral, é zero:
 /// testes de widget não esperam nem deixam timers pendentes.
@@ -66,7 +67,7 @@ class _AppSpinnerState extends State<AppSpinner>
   Widget build(BuildContext context) {
     final colors = context.colors;
     return Semantics(
-      label: 'Carregando',
+      label: context.l10n.loading,
       liveRegion: true,
       child: RotationTransition(
         turns: _turns,

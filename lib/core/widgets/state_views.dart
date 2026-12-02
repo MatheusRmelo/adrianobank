@@ -4,57 +4,69 @@ import '../error/failure.dart';
 import 'app_icons.dart';
 import 'app_theme.dart';
 import 'kit.dart';
+import '../../l10n/l10n.dart';
 
-String failureMessage(Failure failure) => switch (failure) {
-  NetworkFailure() => 'Sem conexão com a internet.',
-  TimeoutFailure() => 'A resposta demorou demais.',
-  RateLimitFailure(retryAfter: final wait?) =>
-    'Muitas consultas em pouco tempo. Tente em ${wait.inSeconds} s.',
-  RateLimitFailure() => 'Muitas consultas em pouco tempo. Aguarde um pouco.',
-  UnauthorizedFailure() => 'Acesso ao serviço não autorizado.',
-  ServerFailure() => 'O serviço está indisponível no momento.',
-  InvalidDataFailure() => 'Recebemos uma resposta inesperada.',
-  CacheFailure() => 'Não foi possível ler os dados do aparelho.',
-  CancelledFailure() => 'Consulta cancelada.',
-  UnexpectedFailure() => 'Algo deu errado.',
+String failureMessage(BuildContext context, Failure failure) =>
+    failureText(context.l10n, failure);
+
+String failureText(L10n l10n, Failure failure) => switch (failure) {
+  NetworkFailure() => l10n.failureNetwork,
+  TimeoutFailure() => l10n.failureTimeout,
+  RateLimitFailure(retryAfter: final wait?) => l10n.failureRateLimitWait(
+    wait.inSeconds,
+  ),
+  RateLimitFailure() => l10n.failureRateLimit,
+  UnauthorizedFailure() => l10n.failureUnauthorized,
+  InsecureConnectionFailure() => l10n.failureInsecure,
+  ServerFailure() => l10n.failureServer,
+  InvalidDataFailure() => l10n.failureInvalidData,
+  CacheFailure() => l10n.failureCache,
+  CancelledFailure() => l10n.failureCancelled,
+  UnexpectedFailure() => l10n.failureUnexpected,
 };
 
 /// Estado de tela inteira: vazio, erro ou sem conexão.
 class MessageView extends StatelessWidget {
   const MessageView({
-    required this.icon,
-    required this.title,
+    required IconData this.icon,
+    required String this.title,
     this.message,
     this.actionLabel,
     this.onAction,
     super.key,
-  });
+  }) : failure = null;
 
-  factory MessageView.failure(
-    Failure failure, {
+  /// Textos resolvidos no build, no idioma do aparelho.
+  const MessageView.failure(
+    Failure this.failure, {
     VoidCallback? onRetry,
-    Key? key,
-  }) => MessageView(
-    key: key,
-    icon: failure is NetworkFailure ? AppIcons.offline : AppIcons.error,
-    title: failure is NetworkFailure
-        ? 'Você está sem conexão'
-        : 'Não foi possível carregar',
-    message: failureMessage(failure),
-    actionLabel: 'Tentar novamente',
-    onAction: onRetry,
-  );
+    super.key,
+  }) : icon = null,
+       title = null,
+       message = null,
+       actionLabel = null,
+       onAction = onRetry;
 
-  final IconData icon;
-  final String title;
+  final IconData? icon;
+  final Failure? failure;
+  final String? title;
   final String? message;
   final String? actionLabel;
   final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
-    final message = this.message;
-    final label = actionLabel;
+    final l10n = context.l10n;
+    final failure = this.failure;
+    final icon =
+        this.icon ??
+        (failure is NetworkFailure ? AppIcons.offline : AppIcons.error);
+    final title =
+        this.title ??
+        (failure is NetworkFailure ? l10n.offlineTitle : l10n.loadFailedTitle);
+    final message =
+        this.message ?? (failure == null ? null : failureText(l10n, failure));
+    final label = actionLabel ?? (failure == null ? null : l10n.retry);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 48),
       child: Column(
@@ -95,7 +107,7 @@ class SkeletonList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: 'Carregando',
+    label: context.l10n.loading,
     liveRegion: true,
     child: Padding(
       padding: const EdgeInsets.all(20),
@@ -184,7 +196,7 @@ class PrivateText extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     hidden ? '••••••' : text,
-    semanticsLabel: hidden ? 'Valor oculto' : null,
+    semanticsLabel: hidden ? context.l10n.hiddenValue : null,
     style: style,
     textAlign: textAlign,
   );

@@ -20,6 +20,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:adrianobank/l10n/l10n.dart';
 
 class _Clock implements Clock {
   @override
@@ -30,7 +31,7 @@ class _Auth implements Authenticator {
   AuthResult result = AuthResult.success;
 
   @override
-  Future<AuthResult> authenticate(String reason) async => result;
+  Future<AuthResult> authenticate(AuthPurpose purpose) async => result;
 }
 
 class _Store implements SecureStore {
@@ -85,7 +86,11 @@ void main() {
       clock: _Clock(),
     );
     await tester.pumpWidget(
-      AdrianoBankApp(key: UniqueKey(), dependencies: dependencies),
+      AdrianoBankApp(
+        key: UniqueKey(),
+        dependencies: dependencies,
+        locale: defaultLocale,
+      ),
     );
     addTearDown(() async {
       await tester.pumpWidget(const SizedBox());
@@ -101,7 +106,8 @@ void main() {
     bool ready() =>
         finder.evaluate().isNotEmpty &&
         find.byType(AppSpinner).evaluate().isEmpty;
-    for (var i = 0; i < 100 && !ready(); i++) {
+    // Até 30 s: o emulador do CI é bem mais lento que um aparelho.
+    for (var i = 0; i < 300 && !ready(); i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(finder, findsWidgets);

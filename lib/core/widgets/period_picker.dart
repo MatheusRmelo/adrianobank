@@ -5,6 +5,7 @@ import '../time/period.dart';
 import 'app_icons.dart';
 import 'calendar_sheet.dart';
 import 'kit.dart';
+import '../../l10n/l10n.dart';
 
 /// Atalhos de período, com intervalo personalizado.
 class PeriodPicker extends StatelessWidget {
@@ -27,20 +28,17 @@ class PeriodPicker extends StatelessWidget {
   /// Quebra linhas em vez de rolar na horizontal.
   final bool wrap;
 
-  static const _presets = <(String, Period)>[
-    ('7 dias', LastDays(7)),
-    ('30 dias', LastDays(30)),
-    ('Este mês', CurrentMonth()),
-    ('90 dias', LastDays(90)),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final custom = selected;
+    final l10n = context.l10n;
     final chips = [
-      for (final (label, period) in [
-        if (allowAll) ('Tudo', const AllTime() as Period),
-        ..._presets,
+      for (final (label, period) in <(String, Period)>[
+        if (allowAll) (l10n.periodAll, const AllTime()),
+        (l10n.period7Days, const LastDays(7)),
+        (l10n.period30Days, const LastDays(30)),
+        (l10n.periodThisMonth, const CurrentMonth()),
+        (l10n.period90Days, const LastDays(90)),
       ])
         AppChip(
           label: label,
@@ -50,9 +48,11 @@ class PeriodPicker extends StatelessWidget {
       AppChip(
         icon: AppIcons.calendar,
         label: custom is CustomPeriod
-            ? '${formatters.shortDate(custom.first)} a '
-                  '${formatters.shortDate(custom.last)}'
-            : 'Escolher datas',
+            ? l10n.dateRange(
+                formatters.shortDate(custom.first),
+                formatters.shortDate(custom.last),
+              )
+            : l10n.pickDates,
         selected: custom is CustomPeriod,
         onTap: () => _pickCustom(context),
       ),

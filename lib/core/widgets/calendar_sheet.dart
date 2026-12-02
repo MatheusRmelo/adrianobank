@@ -6,6 +6,9 @@ import '../time/period.dart';
 import 'app_icons.dart';
 import 'app_theme.dart';
 import 'kit.dart';
+import '../../l10n/l10n.dart';
+
+import 'package:intl/intl.dart';
 
 /// Escolha de intervalo: primeiro toque marca o início; o segundo, o fim.
 class CalendarSheet extends StatefulWidget {
@@ -25,8 +28,6 @@ class CalendarSheet extends StatefulWidget {
 }
 
 class _CalendarSheetState extends State<CalendarSheet> {
-  static const _weekdays = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-
   late CalendarDate _month = CalendarDate(
     widget.initial.last.year,
     widget.initial.last.month,
@@ -74,7 +75,7 @@ class _CalendarSheetState extends State<CalendarSheet> {
             children: [
               RoundButton(
                 icon: AppIcons.previous,
-                label: 'Mês anterior',
+                label: context.l10n.previousMonth,
                 onTap: () => setState(() => _month = _shift(-1)),
               ),
               Expanded(
@@ -86,7 +87,7 @@ class _CalendarSheetState extends State<CalendarSheet> {
               ),
               RoundButton(
                 icon: AppIcons.next,
-                label: 'Próximo mês',
+                label: context.l10n.nextMonth,
                 foreground: canGoForward ? null : context.colors.border,
                 onTap: canGoForward
                     ? () => setState(() => _month = nextMonth)
@@ -98,7 +99,11 @@ class _CalendarSheetState extends State<CalendarSheet> {
           ExcludeSemantics(
             child: Row(
               children: [
-                for (final day in _weekdays)
+                // Iniciais dos dias, de domingo a sábado, no idioma do app.
+                for (final day in DateFormat(
+                  null,
+                  Localizations.localeOf(context).toLanguageTag(),
+                ).dateSymbols.NARROWWEEKDAYS)
                   Expanded(
                     child: Text(
                       day,
@@ -122,17 +127,18 @@ class _CalendarSheetState extends State<CalendarSheet> {
           const SizedBox(height: 16),
           Text(
             last == null
-                ? 'A partir de ${widget.formatters.date(_first)}: '
-                      'toque no último dia'
-                : '${widget.formatters.date(_first)} a '
-                      '${widget.formatters.date(last)}',
+                ? context.l10n.rangeFrom(widget.formatters.date(_first))
+                : context.l10n.dateRange(
+                    widget.formatters.date(_first),
+                    widget.formatters.date(last),
+                  ),
             textAlign: TextAlign.center,
             style: context.texts.bodySmall?.copyWith(
               color: context.colors.muted,
             ),
           ),
           const SizedBox(height: 16),
-          AppButton(label: 'Usar este período', onTap: _confirm),
+          AppButton(label: context.l10n.usePeriod, onTap: _confirm),
         ],
       ),
     );

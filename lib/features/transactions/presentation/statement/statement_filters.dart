@@ -9,6 +9,7 @@ import '../../domain/transaction.dart';
 import '../../domain/transaction_filter.dart';
 import '../transaction_labels.dart';
 import 'statement_bloc.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Folha de filtros. Só aplica ao confirmar, para não consultar a cada toque.
 class StatementFilters extends StatefulWidget {
@@ -53,9 +54,12 @@ class _StatementFiltersState extends State<StatementFilters> {
         child: Row(
           children: [
             Expanded(
-              child: Text('Filtrar extrato', style: context.texts.titleLarge),
+              child: Text(
+                context.l10n.filterTitle,
+                style: context.texts.titleLarge,
+              ),
             ),
-            LinkButton(label: 'Redefinir', onTap: _reset),
+            LinkButton(label: context.l10n.reset, onTap: _reset),
           ],
         ),
       ),
@@ -65,7 +69,7 @@ class _StatementFiltersState extends State<StatementFilters> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _group('Período', [
+              _group(context.l10n.filterPeriod, [
                 PeriodPicker(
                   selected: _period,
                   periods: widget.periods,
@@ -75,29 +79,29 @@ class _StatementFiltersState extends State<StatementFilters> {
                   onChanged: (period) => setState(() => _period = period),
                 ),
               ]),
-              _group('Tipo', [
+              _group(context.l10n.filterType, [
                 for (final type in TransactionType.values)
                   AppChip(
-                    label: type.label,
+                    label: type.labelIn(context.l10n),
                     icon: type.icon,
                     selected: _types.contains(type),
                     onTap: () => setState(() => _types = _toggle(_types, type)),
                   ),
               ]),
-              _group('Status', [
+              _group(context.l10n.filterStatus, [
                 for (final status in TransactionStatus.values)
                   AppChip(
-                    label: status.label,
+                    label: status.labelIn(context.l10n),
                     icon: status.icon,
                     selected: _statuses.contains(status),
                     onTap: () =>
                         setState(() => _statuses = _toggle(_statuses, status)),
                   ),
               ]),
-              _group('Categoria', [
+              _group(context.l10n.filterCategory, [
                 for (final category in TransactionCategory.values)
                   AppChip(
-                    label: category.label,
+                    label: category.labelIn(context.l10n),
                     icon: category.icon,
                     selected: _categories.contains(category),
                     onTap: () => setState(
@@ -114,7 +118,7 @@ class _StatementFiltersState extends State<StatementFilters> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
           child: AppButton(
-            label: 'Aplicar filtros',
+            label: context.l10n.applyFilters,
             onTap: () => Navigator.pop(
               context,
               StatementFilterChanged(

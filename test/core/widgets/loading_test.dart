@@ -2,11 +2,15 @@ import 'package:adrianobank/core/widgets/app_theme.dart';
 import 'package:adrianobank/core/widgets/loading.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:adrianobank/l10n/l10n.dart';
 
 void main() {
   Widget host(Widget child, {Duration minimum = LoadingTimings.app}) =>
       MaterialApp(
         theme: AppTheme.light,
+        locale: defaultLocale,
+        supportedLocales: L10n.supportedLocales,
+        localizationsDelegates: appLocalizations,
         home: LoadingTimings(
           minimum: minimum,
           child: Scaffold(body: child),

@@ -5,18 +5,13 @@ import '../core/widgets/app_icons.dart';
 import '../core/widgets/app_theme.dart';
 import '../core/widgets/kit.dart';
 import '../core/widgets/loading.dart';
+import '../l10n/l10n.dart';
 
 /// Abas principais. Voltar do sistema leva ao início antes de sair do app.
 class AppShell extends StatelessWidget {
   const AppShell(this.shell, {super.key});
 
   final StatefulNavigationShell shell;
-
-  static const _tabs = [
-    (AppIcons.home, 'Início'),
-    (AppIcons.statement, 'Extrato'),
-    (AppIcons.crypto, 'Cripto'),
-  ];
 
   @override
   Widget build(BuildContext context) => PopScope(
@@ -34,7 +29,11 @@ class AppShell extends StatelessWidget {
         child: SafeArea(
           top: false,
           child: _TabBar(
-            tabs: _tabs,
+            tabs: [
+              (AppIcons.home, context.l10n.tabHome),
+              (AppIcons.statement, context.l10n.tabStatement),
+              (AppIcons.crypto, context.l10n.tabCrypto),
+            ],
             selected: shell.currentIndex,
             onSelect: shell.goBranch,
           ),

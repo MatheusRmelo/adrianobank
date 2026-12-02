@@ -5,6 +5,7 @@ import '../../../core/widgets/app_icons.dart';
 import '../../../core/widgets/app_theme.dart';
 import '../../../core/widgets/kit.dart';
 import 'onboarding_art.dart';
+import '../../../l10n/l10n.dart';
 
 /// Tutorial de quatro passos, que pode ser pulado. O último pede uma escolha
 /// de privacidade, já aplicada ao entrar no app.
@@ -24,36 +25,31 @@ class OnboardingPage extends StatefulWidget {
 }
 
 class _OnboardingPageState extends State<OnboardingPage> {
-  static const _steps = <(Widget, String, String)>[
+  static List<(Widget, String, String)> _stepsOf(L10n l10n) => [
     (
-      BalanceArt(),
-      'Seu dinheiro, sem conta de cabeça',
-      'O saldo já desconta o que está pendente. O que você vê é o que pode '
-          'usar.',
+      const BalanceArt(),
+      l10n.onboardingBalanceTitle,
+      l10n.onboardingBalanceText,
     ),
     (
-      StatementArt(),
-      'Ache qualquer transação',
-      'Busque pelo nome, filtre com um toque e veja para onde foi cada real. '
-          'Sem internet, o extrato continua aqui.',
+      const StatementArt(),
+      l10n.onboardingStatementTitle,
+      l10n.onboardingStatementText,
     ),
+    (const CryptoArt(), l10n.onboardingCryptoTitle, l10n.onboardingCryptoText),
     (
-      CryptoArt(),
-      'Cripto fica à parte',
-      'A carteira acompanha o mercado e nunca se mistura com o saldo da sua '
-          'conta.',
-    ),
-    (
-      PrivacyArt(),
-      'Como você prefere começar?',
-      'Dá para mudar quando quiser, no ícone de olho.',
+      const PrivacyArt(),
+      l10n.onboardingPrivacyTitle,
+      l10n.onboardingPrivacyText,
     ),
   ];
+
+  static const _stepCount = 4;
 
   final PageController _pages = PageController();
   int _step = 0;
 
-  bool get _isLast => _step == _steps.length - 1;
+  bool get _isLast => _step == _stepCount - 1;
 
   @override
   void dispose() {
@@ -96,7 +92,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       controller: _pages,
                       onPageChanged: (step) => setState(() => _step = step),
                       children: [
-                        for (final (art, title, text) in _steps)
+                        for (final (art, title, text) in _stepsOf(context.l10n))
                           _Step(art: art, title: title, text: text),
                       ],
                     ),
@@ -107,14 +103,14 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         ? Column(
                             children: [
                               AppButton(
-                                label: 'Mostrar meus valores',
+                                label: context.l10n.showMyValues,
                                 icon: AppIcons.show,
                                 tone: ButtonTone.accent,
                                 onTap: () => widget.onChoose(false),
                               ),
                               const SizedBox(height: 10),
                               AppButton(
-                                label: 'Começar com valores ocultos',
+                                label: context.l10n.startHidden,
                                 icon: AppIcons.hide,
                                 tone: ButtonTone.quiet,
                                 onTap: () => widget.onChoose(true),
@@ -122,7 +118,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                             ],
                           )
                         : AppButton(
-                            label: 'Continuar',
+                            label: context.l10n.next,
                             tone: ButtonTone.accent,
                             onTap: () => _go(_step + 1),
                           ),
@@ -145,7 +141,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
           if (_step > 0)
             RoundButton(
               icon: AppIcons.back,
-              label: 'Passo anterior',
+              label: context.l10n.previousStep,
               foreground: colors.onHero,
               background: colors.heroDetail,
               onTap: () => _go(_step - 1),
@@ -158,11 +154,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
           const SizedBox(width: 12),
           Expanded(
             child: Semantics(
-              label: 'Passo ${_step + 1} de ${_steps.length}',
+              label: context.l10n.stepOf(_step + 1, _stepCount),
               child: Row(
                 spacing: 6,
                 children: [
-                  for (var i = 0; i < _steps.length; i++)
+                  for (var i = 0; i < _stepCount; i++)
                     Expanded(
                       child: AnimatedContainer(
                         duration: const Duration(milliseconds: 250),
@@ -179,7 +175,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
           ),
           const SizedBox(width: 8),
           LinkButton(
-            label: 'Pular',
+            label: context.l10n.skip,
             color: colors.onHero,
             onTap: widget.onSkip,
           ),

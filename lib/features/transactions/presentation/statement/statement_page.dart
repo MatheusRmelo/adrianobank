@@ -18,6 +18,7 @@ import '../transaction_labels.dart';
 import '../transaction_tile.dart';
 import 'statement_bloc.dart';
 import 'statement_filters.dart';
+import '../../../../l10n/l10n.dart';
 
 class StatementPage extends StatefulWidget {
   const StatementPage({
@@ -92,10 +93,10 @@ class _StatementPageState extends State<StatementPage> {
   Widget build(BuildContext context) => Scaffold(
     body: Column(
       children: [
-        const PageHeader(
-          title: 'Extrato',
+        PageHeader(
+          title: context.l10n.tabStatement,
           large: true,
-          trailing: PrivacyButton(),
+          trailing: const PrivacyButton(),
         ),
         _SearchBar(
           controller: _search,
@@ -188,15 +189,15 @@ class _StatementPageState extends State<StatementPage> {
           state.filter.isActive
               ? MessageView(
                   icon: AppIcons.searchEmpty,
-                  title: 'Nenhum resultado',
-                  message: 'Nenhuma transação corresponde aos filtros.',
-                  actionLabel: 'Limpar filtros',
+                  title: context.l10n.noResultsTitle,
+                  message: context.l10n.noResultsMessage,
+                  actionLabel: context.l10n.clearFilters,
                   onAction: _clear,
                 )
-              : const MessageView(
+              : MessageView(
                   icon: AppIcons.statement,
-                  title: 'Nenhuma transação ainda',
-                  message: 'Suas movimentações vão aparecer aqui.',
+                  title: context.l10n.noTransactionsTitle,
+                  message: context.l10n.noTransactionsMessage,
                 ),
         ),
       ];
@@ -205,7 +206,10 @@ class _StatementPageState extends State<StatementPage> {
     return [
       if (failure != null)
         box(
-          NoticeBanner(icon: AppIcons.error, message: failureMessage(failure)),
+          NoticeBanner(
+            icon: AppIcons.error,
+            message: failureMessage(context, failure),
+          ),
         ),
       for (final (day, items) in _groups(state.items))
         SliverMainAxisGroup(
@@ -275,7 +279,7 @@ class _SearchBar extends StatelessWidget {
               cursorColor: colors.brand,
               style: context.texts.bodyMedium,
               decoration: InputDecoration(
-                hintText: 'Buscar por descrição',
+                hintText: context.l10n.searchHint,
                 hintStyle: context.texts.bodyMedium?.copyWith(
                   color: colors.muted,
                 ),
@@ -306,7 +310,7 @@ class _SearchBar extends StatelessWidget {
             builder: (context, active) => RoundButton(
               key: const Key('filters'),
               icon: AppIcons.filters,
-              label: active ? 'Filtros (ativos)' : 'Filtros',
+              label: active ? context.l10n.filtersActive : context.l10n.filters,
               badge: active,
               onTap: onOpenFilters,
             ),
@@ -353,31 +357,36 @@ class _FilterBar extends StatelessWidget {
         filter.statuses.length == 1 &&
         filter.statuses.contains(TransactionStatus.pending);
     final span = periods.span(filter.period);
+    final l10n = context.l10n;
     final details = [
-      if (filter.types.length > 1) ...filter.types.map((e) => e.label),
-      if (!isPending) ...filter.statuses.map((e) => e.label),
-      ...filter.categories.map((e) => e.label),
+      if (filter.types.length > 1) ...filter.types.map((e) => e.labelIn(l10n)),
+      if (!isPending) ...filter.statuses.map((e) => e.labelIn(l10n)),
+      ...filter.categories.map((e) => e.labelIn(l10n)),
       if (span != null)
-        '${formatters.date(span.first)} a ${formatters.date(span.last)}',
-      if (filter.query.isNotEmpty) '"${filter.query}"',
+        l10n.dateRange(formatters.date(span.first), formatters.date(span.last)),
+      if (filter.query.isNotEmpty) l10n.quoted(filter.query),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ChipRow(
           children: [
-            AppChip(label: 'Tudo', selected: !filter.isActive, onTap: onClear),
+            AppChip(
+              label: l10n.chipAll,
+              selected: !filter.isActive,
+              onTap: onClear,
+            ),
             for (final type in TransactionType.values)
               AppChip(
                 label: type == TransactionType.credit
-                    ? 'Recebidos'
-                    : 'Enviados',
+                    ? l10n.chipReceived
+                    : l10n.chipSent,
                 icon: type.icon,
                 selected: _only(type),
                 onTap: () => _set(types: _only(type) ? const {} : {type}),
               ),
             AppChip(
-              label: 'Pendentes',
+              label: l10n.chipPending,
               icon: AppIcons.pending,
               selected: isPending,
               onTap: () => _set(statuses: isPending ? const {} : pending),
@@ -399,7 +408,7 @@ class _FilterBar extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                LinkButton(label: 'Limpar', onTap: onClear),
+                LinkButton(label: l10n.clear, onTap: onClear),
               ],
             ),
           ),
@@ -439,12 +448,9 @@ class _ListEnd extends StatelessWidget {
     padding: const EdgeInsets.all(24),
     child: Center(
       child: state.pageFailure != null
-          ? LinkButton(
-              label: 'Falha ao carregar mais. Tentar novamente',
-              onTap: onRetry,
-            )
+          ? LinkButton(label: context.l10n.loadMoreFailed, onTap: onRetry)
           : Text(
-              state.hasMore ? 'Carregando mais…' : 'Você chegou ao início',
+              state.hasMore ? context.l10n.loadingMore : context.l10n.listEnd,
               style: context.texts.bodySmall?.copyWith(
                 color: context.colors.muted,
               ),

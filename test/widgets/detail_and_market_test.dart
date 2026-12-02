@@ -577,7 +577,7 @@ void main() {
       await tester.tap(find.text('Salvar limite'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text(failureMessage(const CacheFailure())), findsOneWidget);
+      expect(find.text(failureText(pt, const CacheFailure())), findsOneWidget);
       await tester.pumpAndSettle(const Duration(seconds: 3));
     });
 
@@ -744,7 +744,7 @@ void main() {
     for (final status in TransactionStatus.values) {
       for (final type in TransactionType.values) {
         expect(
-          statusExplanation(tx(status: status, type: type)),
+          statusExplanation(pt, tx(status: status, type: type)),
           contains('saldo'),
         );
       }
@@ -768,7 +768,7 @@ void main() {
       CancelledFailure(),
       UnexpectedFailure(),
     ]) {
-      expect(failureMessage(failure), isNotEmpty);
+      expect(failureText(pt, failure), isNotEmpty);
     }
   });
 

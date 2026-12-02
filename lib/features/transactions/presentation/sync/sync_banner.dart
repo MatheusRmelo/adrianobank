@@ -5,6 +5,7 @@ import '../../../../core/format/formatters.dart';
 import '../../../../core/widgets/app_icons.dart';
 import '../../../../core/widgets/state_views.dart';
 import 'sync_cubit.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Avisa quando os dados exibidos podem não refletir a realidade.
 class SyncBanner extends StatelessWidget {
@@ -22,26 +23,22 @@ class SyncBanner extends StatelessWidget {
       if (!state.isOnline) {
         return NoticeBanner(
           icon: AppIcons.offline,
-          message:
-              'Sem conexão. Os dados são de $when e podem estar '
-              'desatualizados.',
+          message: context.l10n.syncOffline(when),
         );
       }
       if (failure != null) {
         return NoticeBanner(
           icon: AppIcons.refresh,
-          message:
-              '${failureMessage(failure)} Os dados são de $when e podem '
-              'estar desatualizados.',
+          message: context.l10n.syncFailed(
+            failureMessage(context, failure),
+            when,
+          ),
         );
       }
       if (meta.isIncomplete) {
         return NoticeBanner(
           icon: AppIcons.warning,
-          message:
-              'Parte das transações não pôde ser lida '
-              '(${meta.inconsistentItems}). Saldo e totais podem estar '
-              'incompletos.',
+          message: context.l10n.syncIncomplete(meta.inconsistentItems),
         );
       }
       return const SizedBox.shrink();
