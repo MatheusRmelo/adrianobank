@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:adrianobank/core/network/api_client.dart';
 import 'package:adrianobank/core/network/connectivity.dart';
 import 'package:adrianobank/core/network/retry_policy.dart';
+import 'package:adrianobank/core/observability/observability.dart';
 import 'package:dio/dio.dart';
 
 import 'fakes.dart';
@@ -57,7 +58,10 @@ ResponseBody json(
 );
 
 class ClientHarness {
-  ClientHarness(Handler handler) : adapter = FakeAdapter(handler) {
+  ClientHarness(
+    Handler handler, {
+    ErrorReporter reporter = const SilentReporter(),
+  }) : adapter = FakeAdapter(handler) {
     client = ApiClient(
       dio: Dio(BaseOptions(baseUrl: 'https://api.test'))
         ..httpClientAdapter = adapter,
@@ -65,6 +69,7 @@ class ClientHarness {
       clock: clock,
       retry: RetryPolicy(),
       sleep: (duration) async => sleeps.add(duration),
+      reporter: reporter,
     );
   }
 

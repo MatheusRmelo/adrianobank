@@ -7,6 +7,8 @@ import '../core/format/formatters.dart';
 import '../core/network/api_client.dart';
 import '../core/network/connectivity.dart';
 import '../core/network/mock_scenario.dart';
+import '../core/network/pinning.dart';
+import '../core/observability/observability.dart';
 import '../core/time/clock.dart';
 import '../core/time/local_zone.dart';
 import '../core/time/period.dart';
@@ -50,6 +52,7 @@ GetIt buildDependencies({
   ConnectivityMonitor? connectivity,
   Clock clock = const SystemClock(),
   LocalZone zone = const DeviceZone(),
+  ErrorReporter reporter = const SilentReporter(),
 }) {
   final di = GetIt.asNewInstance();
   final monitor = connectivity ?? DeviceConnectivity();
@@ -61,12 +64,15 @@ GetIt buildDependencies({
       ..httpClientAdapter = LedgerMockAdapter(mock, clock),
     connectivity: monitor,
     clock: clock,
+    reporter: reporter,
   );
   final marketDio = _dio(
     'https://api.coingecko.com/api/v3',
     headers: {if (!env.isDev) 'x-cg-demo-api-key': env.apiKey},
   );
-  if (env.isDev) marketDio.httpClientAdapter = MarketMockAdapter(mock, clock);
+  marketDio.httpClientAdapter = env.isDev
+      ? MarketMockAdapter(mock, clock)
+      : pinnedAdapter();
 
   return di
     ..registerSingleton<Env>(env)
@@ -83,7 +89,12 @@ GetIt buildDependencies({
     ..registerSingleton<MarketRepository>(
       MarketRepositoryImpl(
         CoinGeckoDataSource(
-          ApiClient(dio: marketDio, connectivity: monitor, clock: clock),
+          ApiClient(
+            dio: marketDio,
+            connectivity: monitor,
+            clock: clock,
+            reporter: reporter,
+          ),
         ),
         MarketLocalDataSource(database),
         clock,

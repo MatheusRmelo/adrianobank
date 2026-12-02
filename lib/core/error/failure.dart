@@ -25,6 +25,11 @@ class RateLimitFailure extends Failure {
   List<Object?> get props => [retryAfter];
 }
 
+/// Certificado fora das autoridades fixadas: possível interceptação.
+class InsecureConnectionFailure extends Failure {
+  const InsecureConnectionFailure();
+}
+
 class UnauthorizedFailure extends Failure {
   const UnauthorizedFailure();
 }

@@ -141,6 +141,48 @@ void main() {
       expect(Env.parse(environment: 'dev', apiKey: '').isDev, isTrue);
     });
 
+    test('flavor prod não aceita dados simulados', () {
+      expect(
+        () => Env.parse(environment: 'dev', apiKey: '', flavor: 'prod'),
+        throwsA(isA<EnvException>()),
+      );
+      expect(
+        Env.parse(environment: 'dev', apiKey: '', flavor: 'dev').stage,
+        'dev',
+      );
+      expect(
+        Env.parse(
+          environment: 'remote',
+          apiKey: 'CG-ficticia',
+          flavor: 'prod',
+        ).stage,
+        'prod',
+      );
+    });
+
+    test('SENTRY_DSN é opcional, mas validado', () {
+      expect(Env.parse(environment: 'dev', apiKey: '').sentryDsn, isEmpty);
+      expect(
+        Env.parse(
+          environment: 'dev',
+          apiKey: '',
+          sentryDsn: ' https://abc@o1.ingest.sentry.io/2 ',
+        ).sentryDsn,
+        'https://abc@o1.ingest.sentry.io/2',
+      );
+      for (final dsn in [
+        'http://abc@sentry.io/1',
+        'https://sentry.io/1',
+        'x',
+      ]) {
+        expect(
+          () => Env.parse(environment: 'dev', apiKey: '', sentryDsn: dsn),
+          throwsA(isA<EnvException>()),
+          reason: dsn,
+        );
+      }
+    });
+
     test('remote exige chave válida', () {
       for (final key in ['', 'abc', 'chave com espaco', 'x\r\nHeader: y']) {
         expect(

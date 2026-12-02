@@ -2,18 +2,26 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "AdrianoBank (dev, simulado)",
+      "name": "AdrianoBank Dev (simulado)",
       "request": "launch",
       "type": "dart",
       "program": "lib/main.dart",
-      "args": ["--dart-define-from-file=env/dev.json"]
+      "args": ["--flavor", "dev", "--dart-define-from-file=env/dev.json"]
     },
     {
       "name": "AdrianoBank (CoinGecko)",
       "request": "launch",
       "type": "dart",
       "program": "lib/main.dart",
-      "args": ["--dart-define-from-file=env/remote.json"]
+      "args": ["--flavor", "prod", "--dart-define-from-file=env/remote.json"]
+    },
+    {
+      "name": "AdrianoBank Windows (simulado)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "deviceId": "windows",
+      "args": ["--dart-define-from-file=env/dev.json"]
     }
   ]
 }

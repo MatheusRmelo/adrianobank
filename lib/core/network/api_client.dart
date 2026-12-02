@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 
 import '../error/failure.dart';
+import '../observability/observability.dart';
 import '../result/cancel_signal.dart';
 import '../result/result.dart';
 import '../time/clock.dart';
@@ -20,6 +21,7 @@ class ApiClient {
     required this._clock,
     RetryPolicy? retry,
     Sleep? sleep,
+    this._reporter = const SilentReporter(),
   }) : assert(dio.options.baseUrl.startsWith('https://')),
        _dio = dio,
        _retry = retry ?? RetryPolicy(),
@@ -30,6 +32,7 @@ class ApiClient {
   final Clock _clock;
   final RetryPolicy _retry;
   final Sleep _sleep;
+  final ErrorReporter _reporter;
 
   final Map<String, _Flight> _flights = {};
   DateTime? _blockedUntil;
@@ -88,6 +91,7 @@ class ApiClient {
         return Ok(response.data);
       } on DioException catch (error) {
         final failure = _failureOf(error);
+        _reportIfUnexpected(failure, error, path);
         final retryAfter = _retryAfterOf(error.response);
         final waitTooLong =
             retryAfter != null && retryAfter > _retry.maxRetryAfter;
@@ -100,9 +104,31 @@ class ApiClient {
           _sleep(_retry.delayFor(attempt, retryAfter: retryAfter)),
           token.whenCancel,
         ]);
-      } on Object {
+      } on Object catch (error, stackTrace) {
+        _reporter.report(
+          ApiAnomaly(path: path, kind: '${error.runtimeType}'),
+          stackTrace,
+        );
         return const Err(UnexpectedFailure());
       }
+    }
+  }
+
+  /// Contrato quebrado ou certificado recusado: a equipe precisa saber.
+  /// Vai só o caminho e o tipo; nunca a query, os headers ou o corpo.
+  void _reportIfUnexpected(Failure failure, DioException error, String path) {
+    if (failure
+        case InvalidDataFailure() ||
+            UnexpectedFailure() ||
+            InsecureConnectionFailure()) {
+      _reporter.report(
+        ApiAnomaly(
+          path: path,
+          kind: '${failure.runtimeType}',
+          status: error.response?.statusCode,
+        ),
+        error.stackTrace,
+      );
     }
   }
 
@@ -133,6 +159,9 @@ class ApiClient {
     DioExceptionType.connectionTimeout ||
     DioExceptionType.sendTimeout ||
     DioExceptionType.receiveTimeout => const TimeoutFailure(),
+    DioExceptionType.badCertificate => const InsecureConnectionFailure(),
+    DioExceptionType.connectionError when error.error is TlsException =>
+      const InsecureConnectionFailure(),
     DioExceptionType.connectionError => const NetworkFailure(),
     DioExceptionType.badResponse => switch (error.response?.statusCode) {
       429 => const RateLimitFailure(),
@@ -167,4 +196,17 @@ class _Flight {
   final CancelToken token = CancelToken();
   late final Future<Result<Object?>> result;
   int waiters = 0;
+}
+
+/// Erro enviado ao monitoramento, sem dados da pessoa.
+class ApiAnomaly implements Exception {
+  const ApiAnomaly({required this.path, required this.kind, this.status});
+
+  final String path;
+  final String kind;
+  final int? status;
+
+  @override
+  String toString() =>
+      'ApiAnomaly($kind em $path${status == null ? '' : ', HTTP $status'})';
 }

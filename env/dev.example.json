@@ -1,4 +1,5 @@
 {
   "APP_ENV": "dev",
-  "API_KEY": ""
+  "API_KEY": "",
+  "SENTRY_DSN": ""
 }
