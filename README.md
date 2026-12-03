@@ -66,8 +66,8 @@ flutter test integration_test -d <android> --flavor dev --dart-define-from-file=
 |---|---|---|
 | Domínio | 344/370 | 93.0% |
 | ViewModels | 321/326 | 98.5% |
-| Dados | 670/729 | 91.9% |
-| Total | 3551/3890 | 91.3% |
+| Dados | 697/779 | 89.5% |
+| Total | 4185/4924 | 85.0% |
 
 O CI publica o relatório completo como artefato e falha abaixo de 70% no domínio ou nos ViewModels. Ele também repete os testes em outros fusos.
 
