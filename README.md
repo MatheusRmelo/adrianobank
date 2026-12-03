@@ -4,6 +4,10 @@ Aplicativo Flutter de extrato e gestão financeira: saldo, evolução, extrato c
 
 > Conta e transações são **fictícias**, servidas por uma API simulada dentro do app. A [CoinGecko](https://www.coingecko.com/en/api) fornece as cotações. O motivo está no [ADR 3](docs/adr/0003-ledger-e-coingecko.md).
 
+## Baixar
+
+**[Baixar o APK (v1.0.0)](https://github.com/MatheusRmelo/adrianobank/releases/download/v1.0.0/app-prod-release.apk)**: flavor `prod`, Android 7.0 ou superior. Detalhes e SHA-256 na [página da release](https://github.com/MatheusRmelo/adrianobank/releases/tag/v1.0.0).
+
 ## Pré-requisitos
 
 | Ferramenta | Versão |
