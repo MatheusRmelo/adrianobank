@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/app_icons.dart';
@@ -98,36 +100,42 @@ class StatementArt extends StatelessWidget {
     bool credit = false,
   }) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Row(
-      children: [
-        IconTile(
-          icon: icon,
-          size: 38,
-          background: credit ? context.colors.incomeSurface : null,
-          foreground: credit ? context.colors.income : null,
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            title,
-            overflow: TextOverflow.ellipsis,
-            style: context.texts.bodyLarge,
-          ),
-        ),
-        SizedBox(
-          width: 84,
-          child: FittedBox(
-            alignment: Alignment.centerRight,
-            fit: BoxFit.scaleDown,
-            child: Text(
-              value,
-              style: context.texts.labelMedium?.copyWith(
-                color: credit ? context.colors.income : null,
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        return Row(
+          children: [
+            IconTile(
+              icon: icon,
+              size: 38,
+              background: credit ? context.colors.incomeSurface : null,
+              foreground: credit ? context.colors.income : null,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                title,
+                overflow: TextOverflow.ellipsis,
+                style: context.texts.bodyLarge,
               ),
             ),
-          ),
-        ),
-      ],
+            // Em telas estreitas o valor encolhe em vez de estourar a linha.
+            SizedBox(
+              width: min(84, max(0, width - 50) * 0.45),
+              child: FittedBox(
+                alignment: Alignment.centerRight,
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  value,
+                  style: context.texts.labelMedium?.copyWith(
+                    color: credit ? context.colors.income : null,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     ),
   );
 }

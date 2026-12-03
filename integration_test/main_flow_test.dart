@@ -111,6 +111,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(finder, findsWidgets);
+    // O conteúdo ainda desliza por 280 ms depois que o indicador some; um
+    // toque nesse meio cai fora do alvo em aparelhos lentos.
+    for (var i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
   }
 
   // Sem pumpAndSettle: o indicador de "carregando mais" anima sem parar.
